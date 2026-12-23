@@ -1,0 +1,47 @@
+--!strict
+-- Ponto de entrada do cliente: espera o servidor, inicia os controladores e avisa que está
+-- pronto para receber eventos.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+if not game:IsLoaded() then
+	game.Loaded:Wait()
+end
+
+local Lifecycle = require(ReplicatedStorage.Modules.Lifecycle)
+local Log = require(ReplicatedStorage.Modules.Log)
+local Network = require(script.Core.Network)
+local Session = require(script.Core.Session)
+
+Session.waitForServer()
+
+local Controllers = script.Controllers
+
+Lifecycle.run({
+	{ Name = "MovementController", Module = require(Controllers.MovementController) },
+	{ Name = "CameraController", Module = require(Controllers.CameraController) },
+	{ Name = "HudController", Module = require(Controllers.HudController) },
+	{ Name = "EffectsController", Module = require(Controllers.EffectsController) },
+	{ Name = "NotificationController", Module = require(Controllers.NotificationController) },
+	{ Name = "InteractionController", Module = require(Controllers.InteractionController) },
+	{ Name = "PromptSightController", Module = require(Controllers.PromptSightController) },
+	{ Name = "LightController", Module = require(Controllers.LightController) },
+	{ Name = "DoorController", Module = require(Controllers.DoorController) },
+	{ Name = "InventoryController", Module = require(Controllers.InventoryController) },
+	{ Name = "ViewmodelController", Module = require(Controllers.ViewmodelController) },
+	{ Name = "WeaponController", Module = require(Controllers.WeaponController) },
+	{ Name = "FlashlightController", Module = require(Controllers.FlashlightController) },
+	{ Name = "DetectorController", Module = require(Controllers.DetectorController) },
+	{ Name = "DownedController", Module = require(Controllers.DownedController) },
+	{ Name = "DownedPoseController", Module = require(Controllers.DownedPoseController) },
+	{ Name = "TeamController", Module = require(Controllers.TeamController) },
+	{ Name = "SpectatorController", Module = require(Controllers.SpectatorController) },
+	{ Name = "PartyController", Module = require(Controllers.PartyController) },
+	{ Name = "ObjectivesController", Module = require(Controllers.ObjectivesController) },
+	{ Name = "DocumentController", Module = require(Controllers.DocumentController) },
+	{ Name = "ConsoleController", Module = require(Controllers.ConsoleController) },
+	{ Name = "ResultsController", Module = require(Controllers.ResultsController) },
+	{ Name = "LoadingController", Module = require(Controllers.LoadingController) },
+})
+
+Network.fire("ClientReady")
+Log.new("Client").info(`conectado a um servidor {Session.getRole()}`)

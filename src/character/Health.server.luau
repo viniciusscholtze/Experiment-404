@@ -1,0 +1,2 @@
+-- O Roblox coloca em cada personagem um script "Health", que regenera a vida sozinho. Ter outro
+-- com o mesmo nome impede isso: aqui a vida só volta com tratamento.

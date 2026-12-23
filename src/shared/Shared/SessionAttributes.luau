@@ -1,0 +1,41 @@
+--!strict
+-- Nomes dos atributos que o servidor publica e o cliente lê.
+return table.freeze({
+	-- Em ReplicatedStorage.SessionState
+	ServerReady = "ServerReady",
+	ServerRole = "ServerRole",
+	Version = "Version",
+	-- Só na missão: o bastante para reproduzir o mapa.
+	MapSeed = "MapSeed",
+	MapSize = "MapSize",
+	MissionId = "MissionId",
+	-- Preparing, InProgress, Extracting (alarme), Boarding ou Results. Ausente fora de uma missão.
+	MissionPhase = "MissionPhase",
+	-- Quando a fase atual acaba, no relógio workspace:GetServerTimeNow().
+	PhaseEndsAt = "PhaseEndsAt",
+	IsPowered = "IsPowered",
+	-- No Player
+	ClientReady = "ClientReady",
+	-- O jogador já embarcou na retirada.
+	IsExtracted = "IsExtracted",
+	Health = "Health",
+	MaxHealth = "MaxHealth",
+	-- Alive, Downed ou Eliminated. Ausente para quem nunca caiu e fora da missão.
+	LifeState = "LifeState",
+	-- Segundos até um derrubado ser eliminado.
+	BleedLeft = "BleedLeft",
+	Energy = "Energy",
+	-- Energia máxima no momento; a contaminação a reduz.
+	EnergyLimit = "EnergyLimit",
+	IsExhausted = "IsExhausted",
+	IsSprinting = "IsSprinting",
+	Contamination = "Contamination",
+	-- Um item por espaço, separados por vírgula: "" vazio, "+" continuação do anterior.
+	Inventory = "Inventory",
+	-- Carga de cada espaço, na mesma ordem: disparos, bloqueios ou bateria.
+	Charges = "Charges",
+	-- Id do item na mão, se houver.
+	HeldItem = "HeldItem",
+	IsReloading = "IsReloading",
+	IsFlashlightOn = "IsFlashlightOn",
+})

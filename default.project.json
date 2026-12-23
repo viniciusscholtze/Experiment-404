@@ -1,0 +1,118 @@
+{
+  "name": "Experiment404",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared/Shared"
+      },
+      "Modules": {
+        "$path": "src/shared/Modules"
+      },
+      "Configurations": {
+        "$path": "src/shared/Configurations"
+      },
+      "Assets": {
+        "$className": "Folder",
+        "Items": {
+          "$path": "assets/Items.rbxm"
+        }
+      },
+      "Remotes": {
+        "$className": "Folder"
+      },
+      "SessionState": {
+        "$className": "Configuration"
+      },
+      "Objectives": {
+        "$className": "Folder"
+      },
+      "Parties": {
+        "$className": "Folder"
+      }
+    },
+    "ServerScriptService": {
+      "$attributes": {
+        "StudioServerRole": "Lobby",
+        "StudioMapSeed": 0,
+        "StudioMapSize": "Medium",
+        "StudioMission": "BiologicalRecovery",
+        "StudioExperiments": true
+      },
+      "Main": {
+        "$path": "src/server/Main.server.luau"
+      },
+      "Core": {
+        "$path": "src/server/Core"
+      },
+      "Services": {
+        "$path": "src/server/Services"
+      },
+      "Rules": {
+        "$path": "src/server/Rules"
+      },
+      "AI": {
+        "$path": "src/server/AI"
+      }
+    },
+    "ServerStorage": {
+      "MapModules": {
+        "$path": "assets/MapModules.rbxm"
+      },
+      "Experiments": {
+        "$path": "assets/Experiments.rbxm"
+      },
+      "Weapons": {
+        "$className": "Folder"
+      },
+      "Equipment": {
+        "$className": "Folder"
+      },
+      "MissionAssets": {
+        "$path": "assets/MissionAssets.rbxm"
+      }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMode": "LockFirstPerson",
+        "EnableMouseLockOption": false
+      },
+      "StarterPlayerScripts": {
+        "ClientController": {
+          "$path": "src/client"
+        }
+      },
+      "StarterCharacterScripts": {
+        "Health": {
+          "$path": "src/character/Health.server.luau"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "StreamingEnabled": true
+      },
+      "Lobby": {
+        "$path": "assets/Lobby.rbxm"
+      },
+      "ActiveMission": {
+        "$className": "Folder"
+      },
+      "DynamicObjects": {
+        "$className": "Folder"
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": false
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Technology": "Future",
+        "LightingStyle": "Realistic",
+        "GlobalShadows": true
+      }
+    }
+  }
+}
