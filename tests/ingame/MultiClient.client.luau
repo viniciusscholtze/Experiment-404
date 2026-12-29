@@ -47,6 +47,19 @@ local ORDERS = {
 			return Players:FindFirstChild(expected.Name):GetAttribute("LifeState") == expected.State
 		end, 90)
 	end,
+	-- A classe de um jogador como este cliente a vê.
+	class = function(expected)
+		return Harness.waitForFrames(function()
+			local other = Players:FindFirstChild(expected.Name)
+			return other:GetAttribute("Class") == expected.Class and other:GetAttribute("ClassLevel") == expected.Level
+		end, 90)
+	end,
+	-- Há marcas de uma habilidade na tela?
+	reveals = function(isExpected)
+		return Harness.waitForFrames(function()
+			return (playerGui:FindFirstChild("Reveal") ~= nil) == isExpected
+		end, 60)
+	end,
 	-- O corpo do jogador aparece deitado (ou de pé) neste cliente?
 	lying = function(expected)
 		local character = Players:FindFirstChild(expected.Name).Character

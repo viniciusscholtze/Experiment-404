@@ -35,6 +35,8 @@ export type Plan = {
 	SecretDocuments: { Spot },
 	Experiments: { Spot },
 	ContaminatedModules: { number },
+	-- Corredores com as lâmpadas queimadas ("Off") ou falhando ("Flicker"), pelo número do módulo.
+	Lamps: { [number]: string },
 }
 
 -- Todos os pontos dos módulos que passam no filtro, embaralhados.
@@ -80,6 +82,7 @@ function ContentRules.plan(
 		SecretDocuments = {},
 		Experiments = {},
 		ContaminatedModules = {},
+		Lamps = {},
 	}
 
 	local resources = listSpots(modules, random, function(module)
@@ -136,6 +139,20 @@ function ContentRules.plan(
 	random:shuffle(corridors)
 	for index = 1, math.min(size.ContaminatedCorridors, #corridors) do
 		table.insert(plan.ContaminatedModules, corridors[index])
+	end
+
+	-- Também com sorteio próprio, para não mudar o resto do conteúdo de cada semente.
+	local lamps = SeededRandom.new(seed + 5)
+	for index, module in modules do
+		if module.Category == "Corridor" then
+			local roll = lamps:integer(1, 1000) / 1000
+			local dead = if module.Distance >= GenerationConfig.MinDeadDistance then GenerationConfig.DeadCorridorChance else 0
+			if roll <= dead then
+				plan.Lamps[index] = "Off"
+			elseif roll <= dead + GenerationConfig.FailingCorridorChance then
+				plan.Lamps[index] = "Flicker"
+			end
+		end
 	end
 	return plan
 end

@@ -14,15 +14,16 @@ local NoiseService = {}
 
 local noises: { Noise } = {}
 
--- kind é uma chave de NoiseConfig.Radius.
-function NoiseService.emit(position: Vector3, kind: string, source: Instance?)
+-- kind é uma chave de NoiseConfig.Radius. factor multiplica o alcance, para quem faz menos barulho.
+function NoiseService.emit(position: Vector3, kind: string, source: Instance?, factor: number?)
 	local radius = (NoiseConfig.Radius :: any)[kind]
 	assert(radius, `ruído desconhecido: {kind}`)
-	table.insert(noises, { Position = position, Radius = radius, At = os.clock(), Source = source })
+	table.insert(noises, { Position = position, Radius = radius * (factor or 1), At = os.clock(), Source = source })
 end
 
 -- Ruídos que chegam a quem está em position, com a distância de cada um, fora os do próprio listener.
-function NoiseService.hear(position: Vector3, listener: Instance?): { { Position: Vector3, Distance: number } }
+-- factor multiplica o alcance, para quem ouve melhor que os outros.
+function NoiseService.hear(position: Vector3, listener: Instance?, factor: number?): { { Position: Vector3, Distance: number } }
 	local now = os.clock()
 	local heard = {}
 	for index = #noises, 1, -1 do
@@ -31,7 +32,7 @@ function NoiseService.hear(position: Vector3, listener: Instance?): { { Position
 			table.remove(noises, index)
 		else
 			local distance = (noise.Position - position).Magnitude
-			if distance <= noise.Radius and (listener == nil or noise.Source ~= listener) then
+			if distance <= noise.Radius * (factor or 1) and (listener == nil or noise.Source ~= listener) then
 				table.insert(heard, { Position = noise.Position, Distance = distance })
 			end
 		end

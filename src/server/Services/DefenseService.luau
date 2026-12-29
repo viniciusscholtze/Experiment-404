@@ -1,9 +1,13 @@
 --!strict
--- Golpes das criaturas contra os jogadores: o escudo na mão segura os que vêm de frente.
+-- Golpes das criaturas contra os jogadores: o escudo na mão segura os que vêm de frente, e o bloqueio
+-- defensivo do Segurança, todos.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local ClassConfig = require(ReplicatedStorage.Configurations.ClassConfig)
+local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local EquipmentConfig = require(ReplicatedStorage.Configurations.EquipmentConfig)
 local InventoryService = require(ServerScriptService.Services.InventoryService)
 local Network = require(ServerScriptService.Core.Network)
@@ -33,12 +37,33 @@ local function block(player: Player, from: Vector3): boolean
 	return true
 end
 
+-- O próprio jogador está bloqueando, ou um Segurança experiente bloqueia ao lado dele?
+local function isGuarded(player: Player): boolean
+	local position = CharacterService.getPosition(player)
+	local reach = ClassConfig.Classes.Security.Ability.Range :: ClassConfig.Values
+	for _, guard in Players:GetPlayers() do
+		if not position or not ClassStats.isAbilityActive(guard, "Security") or CharacterService.isDowned(guard) then
+			continue
+		end
+		local _, level = ClassStats.getClass(guard)
+		local guardPosition = CharacterService.getPosition(guard)
+		if guard == player or (guardPosition and (guardPosition - position).Magnitude <= (reach[level] or 0)) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Aplica um golpe vindo de from. Retorna true se ele foi bloqueado.
 function DefenseService.strike(player: Player, amount: number, from: Vector3): boolean
-	if block(player, from) then
+	-- O bloqueio primeiro: enquanto ele dura, o escudo não se gasta.
+	if isGuarded(player) then
+		Network.send(player, "Notify", "BlockHeld")
+		return true
+	elseif block(player, from) then
 		return true
 	end
-	CharacterService.damage(player, amount)
+	CharacterService.damage(player, amount * ClassStats.get(player, "DamageTaken"))
 	return false
 end
 

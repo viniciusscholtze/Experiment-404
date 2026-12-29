@@ -1,0 +1,2 @@
+-- O Roblox coloca em cada jogador um script com este nome, que toca passos e quedas de plástico. Ter outro
+-- com o mesmo nome impede isso: aqui os passos são do AgentSoundController.

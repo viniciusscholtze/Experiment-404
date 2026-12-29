@@ -12,6 +12,7 @@
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local ClassConfig = require(ReplicatedStorage.Configurations.ClassConfig)
 local GenerationConfig = require(ReplicatedStorage.Configurations.GenerationConfig)
 local InventoryConfig = require(ReplicatedStorage.Configurations.InventoryConfig)
 local MissionConfig = require(ReplicatedStorage.Configurations.MissionConfig)
@@ -107,7 +108,22 @@ local RemoteDefinitions: { [string]: Definition } = {
 		Args = { Validate.integer(1, 1000), Validate.boolean() },
 		Rate = { Max = 4, Seconds = 1 },
 	},
+	-- O que o grupo fez e o que este jogador recebeu.
 	MissionResults = { Kind = "ToClient" },
+
+	-- O progresso do próprio jogador mudou (ver ProfileService).
+	ProfileChanged = { Kind = "ToClient" },
+	-- O jogador abriu o terminal do agente.
+	OpenAgent = { Kind = "ToClient" },
+	SelectClass = { Kind = "ToServer", Args = { Validate.oneOf(ClassConfig.Order) }, Rate = { Max = 6, Seconds = 2 } },
+	-- Desbloqueia a classe ou sobe o nível dela.
+	UpgradeClass = { Kind = "ToServer", Args = { Validate.oneOf(ClassConfig.Order) }, Rate = { Max = 4, Seconds = 2 } },
+	UseAbility = { Kind = "ToServer", Args = {}, Rate = { Max = 4, Seconds = 1 } },
+	-- Alguém usou a habilidade: UserId e classe.
+	AbilityUsed = { Kind = "ToClient" },
+	-- Marcas através das paredes: de onde vieram, { Position, Kind, Label } e por quantos segundos. As novas
+	-- de uma origem substituem as anteriores.
+	Reveal = { Kind = "ToClient" },
 }
 
 return RemoteDefinitions

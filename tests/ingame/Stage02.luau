@@ -82,6 +82,21 @@ return function()
 	local controls = require(player.PlayerScripts:WaitForChild("PlayerModule")):GetControls()
 	controls:Disable()
 
+	test("o jogador surge de uniforme, com o seu número, e não vê as próprias etiquetas", function()
+		local character = player.Character or player.CharacterAdded:Wait()
+		local number = get("AgentNumber")
+		assert(type(number) == "number" and number >= 1, `número {number}`)
+		assert(waitUntil(function()
+			local uniform = command("GetUniform")
+			return uniform.Clothes == 0 and uniform.Loose == 0 and uniform.Pieces >= 25
+		end, 10), "uniforme incompleto")
+		local text = command("GetUniform").Text
+		assert(string.find(text, string.format("%02d", number), 1, true), text)
+		for _, descendant in character:GetDescendants() do
+			assert(not descendant:IsA("SurfaceGui") or not descendant.Enabled, "vê a própria etiqueta")
+		end
+	end)
+
 	test("a câmera fica na cabeça, em primeira pessoa", function()
 		local _, root = parts()
 		equal(player.CameraMode, Enum.CameraMode.LockFirstPerson)

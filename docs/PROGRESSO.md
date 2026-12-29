@@ -13,10 +13,200 @@ Os critérios de conclusão estão na [análise técnica](ANALISE_TECNICA.md#6-c
 | 07 – Primeiro experimento | **Concluída** em 21/12/2026 |
 | 08 – Combate | **Concluída** em 22/12/2026 |
 | 09 – Multiplayer | **Concluída** em 23/12/2026 |
-| 09B – Visual dos monstros e personagens | **Em andamento** desde 23/12/2026 |
-| 10 a 14 | Não iniciadas |
+| 09B – Visual dos monstros e personagens | **Concluída** em 24/12/2026 |
+| 10 – Eventos e EX-027 | **Concluída** em 24/12/2026 |
+| 10B – Som e iluminação | **Concluída** em 29/12/2026 |
+| 11 – Progressão | **Concluída** em 29/12/2026 |
+| 12 a 14 | Não iniciadas |
 
-## Etapa 09B – Visual dos monstros e personagens (em andamento)
+## Etapa 11 – Progressão
+
+Como experimentar cada classe está no [guia de testes](GUIA_DE_TESTE.md).
+
+### Entregue
+
+- **Cinco classes**, com cinco níveis cada: vantagens permanentes, uma habilidade (tecla Q) e um efeito a mais no último nível.
+- **Nível de agente**, de 1 a 20, com os marcos da especificação.
+- **Recompensas** em créditos, XP e dados experimentais, mostradas linha por linha no fim da missão.
+- **Terminal do agente** na base: nível, saldo, criaturas registradas, histórico e classes.
+- **Progresso salvo** ao fim de cada missão, a cada dois minutos e ao sair, com cadeado entre servidores e novas tentativas quando o Roblox falha.
+- **Registro de criaturas:** ver uma pela primeira vez rende XP e dados.
+
+### Decisões
+
+- **As classes começam bloqueadas**, e os 500 créditos iniciais pagam uma. O exemplo de dados da especificação traz as cinco no nível 1, mas o texto fala em desbloquear. Para liberar todas, basta pôr `0` no primeiro custo de `ClassConfig.Levels`.
+- **O nível não é guardado**, porque sai do XP: assim os dois nunca se contradizem.
+- **Equipamentos comprados** ficam para a loja, na Etapa 12. Até lá, os créditos servem para as classes, e o perfil não tem campos vazios à espera dela.
+- **Quem é da equipe e quem fez:** objetivos e retirada pagam conforme o jogador terminou (retirado, tudo; eliminado ou deixado para trás, metade) e quanto tempo esteve presente. Amostras, documentos e socorros são de quem os fez, por inteiro.
+- **Quem sai antes do fim não recebe** a missão.
+- **Se o progresso não puder ser lido**, o jogador é avisado e joga com um provisório, que nunca é gravado por cima do verdadeiro.
+
+### Testado
+
+Em 29/12/2026, com tudo junto. Só a correção da porta acionada por dois jogadores entrou depois de os conjuntos de classes, de ciclo completo e de derrubado a dois terem rodado; o de grupo, que a cobre, rodou depois dela.
+
+| Teste | Resultado |
+|---|---|
+| Fora do Studio: unidade, posturas, eventos, som e luz | 79, 14, 16 e 7, sem falhas |
+| Fora do Studio: níveis, recompensas e progresso salvo | 17 de 17 |
+| Fora do Studio: arquivo, módulos e geração de mapas | 13, 18 e 6, sem falhas |
+| No Studio, classes, habilidades e recompensas | 15 de 15 |
+| No Studio, classes com dois jogadores | 7 de 7 |
+| No Studio, missão e ciclo completo | 30 de 30 e 8 de 8 |
+| No Studio, Observador e Rastejante | 17 de 17 e 10 de 10 |
+| No Studio, acontecimentos, sons e combate | 10 de 10, 12 de 12 e 14 de 14 |
+| No Studio, base e mapas sorteados | 59 de 59 e 14 de 14 |
+| No Studio, derrubado: sozinho e a dois | 5 de 5 e 8 de 8 |
+| No Studio, grupo com dois jogadores | 7 de 7 |
+| Visual | Telas e marcas conferidas por captura de tela |
+
+O progresso salvo é testado com um armazenamento que falha, fica preso a outro servidor e devolve dados estragados de propósito.
+
+### Problemas encontrados e corrigidos
+
+- As marcas do scanner e do pulso sumiam de vez depois que o personagem renascia.
+- Em janelas menores, o mostrador da habilidade cobria o inventário, e as telas grandes ficavam por baixo dos botões do Roblox. Agora toda tela encolhe até caber.
+- A sala de extração estava quase preta desde a Etapa 10B, mesmo com energia. A lâmpada dela ficou mais forte: é onde a equipe espera a retirada.
+- Dois jogadores que acionavam a mesma porta quase juntos a abriam e fechavam de volta. O defeito veio do conserto das portas, em 24/12.
+- O serviço de portas passou a ignorar o molde guardado fora do mapa. Marcado como aberto por um teste, ele fazia as portas seguintes nascerem abertas só no nome.
+
+### Limites conhecidos
+
+- No Studio, o progresso fica só na memória. A gravação de verdade só pode ser conferida no jogo publicado.
+
+### Ainda não validado
+
+- **O DataStore de verdade**, no jogo publicado.
+- **Três a seis jogadores, controle e celular.**
+- **Equilíbrio:** se alguma classe é forte ou fraca demais, só jogando dá para saber.
+
+## Etapa 10B – Som e iluminação
+
+Acrescentada depois de jogar: o jogo não parecia de terror. Adianta parte da Etapa 12.
+
+### Som
+
+São 51 sons, feitos de 65 gravações, todas da biblioteca que o Roblox oferece a qualquer jogo: nada foi enviado à conta.
+
+| O quê | Como soa |
+|---|---|
+| Observador | Passos graves que se ouvem a 95 studs; rosna quando desconfia e ruge quando decide caçar |
+| Rastejante | Patas que estalam, chiado e um grito agudo; dentro dos dutos, o metal geme por onde ele passa |
+| Portas | Deslizam, trancam e levam pancadas quando algo as força |
+| Agentes | Passos, mais altos ao correr; lanterna, recarga, disparos, dor e queda, também os dos colegas |
+| Lugar | Gerador, lâmpadas que zumbem, sirenes, vazamento e queda de energia |
+| Clima | Fundo grave constante, estalos distantes, e um batimento que acelera com o perigo até virar perseguição |
+
+- **Paredes e portas fechadas abafam:** dá para saber se o passo vem do seu corredor ou da sala ao lado.
+- **Cada gravação foi medida no jogo**, e o volume é calculado a partir disso: nenhuma estoura nem some.
+
+### Iluminação
+
+- Corredores na reserva até o gerador ser ligado; com ele, a luz mais que dobra.
+- Um em cada quatro corredores tem as lâmpadas queimadas, e outros falham. Nunca os vizinhos da entrada.
+- Lâmpadas de alcance mais curto, com sombra entre uma e outra, neblina mais densa e tom mais frio.
+
+**Defeito antigo corrigido, da Etapa 04:** quem se afastava de uma sala apagada e voltava a encontrava acesa no brilho máximo. O Roblox descarrega o que está longe e o traz de volta como peças novas, e o controle das luzes continuava mandando nas antigas.
+
+### Testado
+
+Os 12 conjuntos de testes no Studio passaram em 29/12/2026, com exceção dos dois que usam dois jogadores, que o PC não aguentou por falta de memória. Eles foram repetidos depois, já com a Etapa 11: os números estão na tabela dela. A iluminação foi conferida por captura de tela.
+
+## Etapa 10 – Eventos e EX-027
+
+O que testar jogando está no [guia de testes](GUIA_DE_TESTE.md).
+
+### EX-027, o Rastejante
+
+| | O Observador | O Rastejante |
+|---|---|---|
+| Como percebe | Vê de longe quem se mexe | Ouve de longe; percebe de perto, em qualquer direção |
+| Velocidade na perseguição | 19 | 22 no escuro, 17 no claro |
+| Por onde anda | Corredores e portas | Também pelos dutos, para distâncias longas |
+| Dano e vida | 35 e 320 | 22 e 170 |
+| Ponto fraco | O olho | A boca, que fica à mostra quando ele caça, encara ou está atordoado |
+| O que o detém | Ficar parado, correr | A luz da lanterna; a pistola, por mais tempo |
+
+- **Lanterna:** firme sobre ele, faz que se encolha e, depois de 0,9 s, fuja por 12 s. Cada espantada gasta 14 da bateria e o deixa mais teimoso, até 2,4 s. Duas lanternas juntas agem em dobro.
+- **Dutos:** há bocas de duto em 11 dos 15 módulos. Antes de ele sair, a grade treme e solta pó por 1,6 s, e ele prefere uma saída com ninguém a menos de 12 studs.
+- **Quando aparece:** desde o começo na missão Falha de contenção; nas outras, pelo acontecimento Contenção violada. Reativar a contenção o recolhe e impede novas fugas.
+- **Corpo:** 58 peças do próprio Roblox, movidas por cálculo, com seis pernas que pisam no chão sem escorregar. Nada foi enviado à conta.
+
+### Acontecimentos
+
+| Acontecimento | Aviso | Duração | Resposta |
+|---|---|---|---|
+| Apagão | Luzes falham por 5 s | 75 s | Gerador |
+| Contenção violada | Luz vermelha na contenção por 8 s | 150 s | Contenção, lanterna |
+| Alarme falso | Luzes falham por 4 s | 45 s | Console da segurança |
+| Vazamento químico | Vapor por 6 s | 60 s | Evitar; descontaminante |
+| Bloqueio de segurança | Luzes amarelas nas portas por 6 s | 50 s | Console da segurança |
+
+Cada um também aparece no alto da tela, com o lugar e o que fazer.
+
+**Nunca acontecem juntos:** apagão ou bloqueio com o EX-027 solto, apagão com bloqueio, e bloqueio com vazamento. No máximo dois ao mesmo tempo; quem joga sozinho, ou tem um colega derrubado, enfrenta menos. Nada começa depois de chamada a retirada, e ela libera as portas trancadas.
+
+### Testado
+
+| Teste | Resultado |
+|---|---|
+| Fora do Studio: unidade, posturas, eventos | 79, 14 e 16, sem falhas |
+| Fora do Studio: arquivo, módulos e geração de mapas | 13, 18 e 6, sem falhas |
+| No Studio, Rastejante | 10 de 10 |
+| No Studio, acontecimentos | 10 de 10 |
+| No Studio, Observador e combate | 14 de 14 e 14 de 14 |
+| No Studio, missão e ciclo completo | 29 de 29 e 8 de 8 |
+| No Studio, mapas sorteados e base | 14 de 14 e 57 de 57 |
+| No Studio, derrubado sozinho | 5 de 5 |
+| No Studio, dois jogadores: socorro e grupo | 8 de 8 e 7 de 7 |
+| Combinações proibidas | Nenhuma em 4 mil partidas simuladas |
+| Portas trancadas | Em 60 mapas sorteados, nenhum lugar essencial perdeu o caminho |
+| Desempenho da IA | Rastejante: 0,16 ms por decisão em média, pior caso 1,0 ms |
+| Quadros por segundo | Um Rastejante a mais, com duas criaturas e dois agentes à vista: de 51,4 para 49,3 em média |
+| Visual | Posturas, dutos e avisos conferidos por captura de tela |
+
+### Problemas encontrados e corrigidos
+
+- O arquivo do jogo usava o chat antigo do Roblox, que não funciona mais: ninguém conseguiria conversar.
+- Recolhido, o Rastejante às vezes parava em frente ao duto sem entrar.
+- Atordoado, ele escondia a boca, que é o ponto fraco. Agora joga a cabeça para trás.
+- A névoa do vazamento não aparecia com a qualidade gráfica baixa.
+- O bloqueio só teria o que trancar em 17 de 60 mapas. Agora também tranca salas comuns vazias, e há porta para isso em todos.
+- O aviso dizia só "Corredor". Agora diz de que sala o corredor fica perto.
+
+### Ajustes depois de jogar, em 24/12/2026
+
+Relatado: as portas não fechavam, e o monstro não enxergava de longe.
+
+**Portas: o defeito.** Na primeira vez que uma porta do laboratório era aberta, as folhas dela iam para o centro do mapa e não voltavam. A porta "fechava" só no registro do jogo: o vão continuava aberto, e o monstro passava por ele. O servidor anotava a posição fechada também no molde das portas, e toda cópia herdava a do molde. Os testes não viam isso porque mediam as folhas em relação a essa anotação; agora medem em relação à porta.
+
+| | Antes | Agora |
+|---|---|---|
+| Folhas da porta | Sumiam na primeira abertura | Abrem e fecham no lugar |
+| Criatura diante de uma porta fechada | Atravessava | Força a porta, que treme, por 2,2 s |
+| Clicar com a porta em movimento | O pedido se perdia | A porta obedece assim que termina de se mover |
+| Algo na passagem | A porta recusava | Fecha sozinha quando a passagem fica livre, por até 4 s |
+| Criatura na passagem | O aviso para fechar sumia | O aviso continua, e ela conta como algo na passagem |
+| Um clique | Podia chegar duas vezes ao servidor | Vale por um |
+
+**Visão: o defeito.** Parado para vigiar, o Observador ficava virado para onde tinha chegado, muitas vezes uma parede.
+
+| | Antes | Agora |
+|---|---|---|
+| Parado, vigiando | Encarava a direção de chegada | Vira-se para os corredores mais longos, um de cada vez |
+| Campo de visão | 140 graus | 190; perseguindo ou procurando, 280 em vez de 260 |
+| Desconfiança no limite da visão | Metade da de perto | 65% da de perto |
+
+**Teste incompleto**, interrompido a pedido em 24/12/2026. No código final passaram as verificações de fora do Studio e, no Studio, a missão (30 de 30, com o teste novo das portas) e o Observador (17 de 17). Falta rodar no código final: `crawler`, `events`, `combat`, `flow`, `solo`, `life`, `multi`, `lobby` e `generation`.
+
+### Limites conhecidos
+
+- A lanterna age pela direção do corpo do jogador, sem contar se ele olha para cima ou para baixo.
+- Quantidade, duração e dificuldade são uma primeira estimativa, sem partidas reais para ajustar (Etapa 13).
+- Dos acontecimentos da especificação, faltam interferência de rádio, energia instável, movimento detectado e experimento desconhecido. A primeira versão pede cinco.
+- Com mais de dois jogadores, os acontecimentos não foram testados.
+
+## Etapa 09B – Visual dos monstros e personagens
 
 ### Observador mais difícil
 
@@ -38,15 +228,64 @@ Continua valendo a regra dele: quem fica parado a tempo é deixado em paz.
 
 Também foi corrigido um defeito antigo: ao perder alguém de vista, ele às vezes ficava encarando o nada em vez de sair procurando.
 
+Testado em 23/12/2026: 74 testes de unidade; no Studio, criatura 11 de 11, combate 13 de 13, socorro com dois jogadores 8 de 8 e derrubado sozinho 5 de 5. No escuro, com o jogador a 68 studs, o primeiro golpe levou 5,8 s. Desempenho da IA: 0,24 ms por decisão em média, pior caso 1,2 ms.
+
 ### Corpo do Observador
 
-Em escolha: um modelo 3D pronto, com esqueleto, no lugar do corpo de blocos. Opções vistas em 23/12/2026:
+Escolhido em 23/12/2026: o [Lesser Cyclops Variant Rig](https://sketchfab.com/3d-models/lesser-cyclops-variant-rig-40d31731af1b46b59addd81ed5750db0), de SuperKapoo913, grátis e com licença CC BY 4.0. O crédito está em [CREDITOS.md](../CREDITOS.md).
 
-| Modelo | Origem | Preço e licença | Triângulos |
-|---|---|---|---|
-| [Lesser Cyclops Variant Rig](https://sketchfab.com/3d-models/lesser-cyclops-variant-rig-40d31731af1b46b59addd81ed5750db0), de SuperKapoo913 (preferido) | Sketchfab | Grátis, CC BY 4.0: uso comercial permitido, com crédito ao autor | 18.164 |
-| [Halo Watcher](https://create.roblox.com/store/asset/128131892405321), de Apriix5 | Loja do Roblox | US$ 7,99; só para uso em experiências do Roblox | 15.817 |
-| [Rigged One-Eyed Monster](https://create.roblox.com/store/asset/137466647721642), de 606laur | Loja do Roblox | US$ 17,99 | 19.737 |
+| Parte | Situação |
+|---|---|
+| Modelo preparado: 18.164 triângulos, 52 ossos, escala do jogo | Pronto, em `assets/models/Observer.glb` |
+| Posturas: agachado, vigiando, andando, investigando, desconfiado, procurando, perseguindo, atacando, atordoado, caindo, caído e levantando | Prontas e conferidas no Blender sobre o modelo |
+| Olho, facho de luz e área de acerto acompanhando o corpo | Prontos |
+| Reação a ser atingido | Pronta |
+| Malha dentro do jogo | Pronta. Enviada à conta em 23/12/2026; o jogo usa `assets/models/Observer.rbxm` |
+
+A malha já traz o globo ocular; por cima dele há só uma pupila acesa, que muda de cor com o estado.
+
+Testado em 23/12/2026 com a malha: 81 testes de unidade; no Studio, criatura 13 de 13, combate 14 de 14, derrubado sozinho 5 de 5, socorro com dois jogadores 8 de 8, missão 29 de 29, ciclo completo 8 de 8, base 56 de 56, geração 14 de 14 e grupo 7 de 7. Desempenho da IA: 0,48 ms por decisão em média, pior caso 1,5 ms. As posturas foram conferidas por captura de tela.
+
+O primeiro desenho da malha travava o jogo por 0,5 s; agora acontece atrás da tela de carregamento.
+
+Corrigido junto: o disparo saía da cabeça do avatar, 0,6 stud abaixo da câmera, e acertava abaixo da mira. Agora sai de onde o jogador enxerga.
+
+### Agentes
+
+| Parte | O que há |
+|---|---|
+| Uniforme | Colete, ombreiras, mochila, cinto e proteções sobre o avatar de cada um, com uma cor para cada um dos seis agentes e o número nas costas. Rosto, cabelo e chapéu continuam os do jogador |
+| Identificação | O mesmo número, na mesma cor, na lista da equipe. Uma tira acesa na mochila aparece no escuro |
+| Derrubado | Rasteja apoiado nos cotovelos, arrastando uma perna; senta-se enquanto é socorrido; levanta-se passando por um joelho no chão |
+| Quem socorre | Ajoelha-se, com as mãos no colega |
+| Primeira pessoa | Mãos com luvas seguram cada item, com a cor do agente no punho. Na recarga, a mão esquerda traz a carga até a arma |
+| Efeitos da criatura | Respiração visível, mais rápida na perseguição; poeira ao correr; pó ao ser atingida |
+
+Corrigido durante a conferência visual: quem caía via na própria tela o número das costas, ao contrário.
+
+Testado em 24/12/2026: 85 testes de unidade; no Studio, base 57 de 57, missão 29 de 29, criatura 14 de 14, combate 14 de 14, geração 14 de 14, ciclo completo 8 de 8, socorro com dois jogadores 8 de 8, grupo 7 de 7 e derrubado sozinho 5 de 5. Uniforme, posturas, mãos e recarga foram conferidos por captura de tela, no avatar padrão do Roblox e no de quem desenvolve, em três tamanhos.
+
+### Desempenho
+
+Quadros por segundo no mesmo corredor e no mesmo PC, contra a versão de antes desta etapa. São duas sessões de três medidas para cada uma, com a janela na frente; o Studio limita a 60.
+
+| | Antes da etapa | Agora |
+|---|---|---|
+| Corredor vazio | 59,9 | 60,2 |
+| Duas criaturas e dois agentes, média | 57,4 | 54,2 |
+| Pior das medidas | 50,9 | 49,8 |
+
+A queda média é de 5%, dentro do limite de 10%. Na última medida de cada sessão, com o PC mais quente, ela chega a 14%. Os dois agentes da medição são cópias paradas, não jogadores conectados.
+
+Na primeira medição a queda passava do limite. O que pesava, e foi corrigido:
+
+- **Mãos em primeira pessoa:** 41 peças movidas duas vezes por quadro custavam 4 ms. Têm 30, movidas de uma vez, e o custo ficou perto de zero.
+- **Sombras da criatura:** só a mais próxima da câmera as tem, e só a menos de 45 studs.
+
+### Limites conhecidos
+
+- Em avatares de corpo muito fora do comum, como robôs, algumas proteções dos braços e das pernas ficam afastadas do corpo.
+- O uniforme e as posturas são feitos para avatares R15, o tipo que a [publicação](PUBLICACAO.md) deve usar. Não foram testados em R6.
 
 ## Etapa 09 – Multiplayer
 

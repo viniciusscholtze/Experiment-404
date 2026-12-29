@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local ContentRules = require(ServerScriptService.Rules.ContentRules)
+local EventRules = require(ServerScriptService.Rules.EventRules)
 local FixedLayout = require(ServerScriptService.Rules.FixedLayout)
 local GenerationConfig = require(ReplicatedStorage.Configurations.GenerationConfig)
 local LayoutGenerator = require(ServerScriptService.Rules.LayoutGenerator)
@@ -48,6 +49,8 @@ type Built = { Models: { Model }, Content: Content }
 local MapGenerationService = {}
 
 local log = Log.new("MapGenerationService")
+-- Do mapa atual.
+local passages: MapAssembler.Passages = { Links = {}, Doors = {} }
 
 local function getPoints(module: Model): Points
 	local points: Points = { Resources = {}, Samples = {}, Documents = {}, Experiments = {} }
@@ -76,11 +79,18 @@ end
 function MapGenerationService.clear()
 	workspace.ActiveMission:ClearAllChildren()
 	workspace.DynamicObjects:ClearAllChildren()
+	passages = { Links = {}, Doors = {} }
+end
+
+-- Que módulos se ligam a pé, pelo número deles na planta, e as portas pelo número da ligação.
+function MapGenerationService.getLinks(): ({ EventRules.Link }, { [number]: Instance })
+	return passages.Links, passages.Doors
 end
 
 -- Constrói a planta fixa, com o conteúdo definido nela.
 local function buildFixed(needs: ContentRules.Needs): Built
-	local models = MapAssembler.build(FixedLayout :: any)
+	local models: { Model }
+	models, passages = MapAssembler.build(FixedLayout :: any)
 	local content: Content = { Documents = {}, SecretDocuments = {} }
 	local sampleCount = 0
 	for index, placement in FixedLayout do
@@ -121,7 +131,8 @@ local function buildRandom(seed: number, sizeName: string, needs: ContentRules.N
 	if not result then
 		return nil
 	end
-	local models = MapAssembler.build(result.Layout)
+	local models: { Model }
+	models, passages = MapAssembler.build(result.Layout)
 	local points: { Points } = {}
 	local summaries: { ContentRules.ModuleSummary } = {}
 	for index, placement in result.Layout do
@@ -147,6 +158,14 @@ local function buildRandom(seed: number, sizeName: string, needs: ContentRules.N
 	end
 	for _, index in plan.ContaminatedModules do
 		MapAssembler.contaminate(models[index])
+	end
+
+	for index, mode in plan.Lamps do
+		for _, descendant in models[index]:GetDescendants() do
+			if descendant:HasTag(Tags.LightFixture) and descendant:GetAttribute("Mode") ~= "Off" then
+				descendant:SetAttribute("Mode", mode)
+			end
+		end
 	end
 
 	local content: Content = { Documents = {}, SecretDocuments = {} }

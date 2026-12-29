@@ -63,7 +63,25 @@ local function step(dt: number)
 	camera.FieldOfView += (targetFov - camera.FieldOfView) * damp(CameraConfig.FieldOfViewResponse, dt)
 end
 
+-- O Roblox esconde o próprio corpo em primeira pessoa, mas não os textos presos a ele: o número das
+-- costas apareceria na tela de quem cai.
+local function hideOwnLabels(character: Model)
+	local function hide(descendant: Instance)
+		if descendant:IsA("SurfaceGui") then
+			descendant.Enabled = false
+		end
+	end
+	character.DescendantAdded:Connect(hide)
+	for _, descendant in character:GetDescendants() do
+		hide(descendant)
+	end
+end
+
 function CameraController.Start()
+	localPlayer.CharacterAdded:Connect(hideOwnLabels)
+	if localPlayer.Character then
+		hideOwnLabels(localPlayer.Character)
+	end
 	-- Antes da câmera padrão, que lê CameraOffset no mesmo quadro.
 	RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value - 1, step)
 end

@@ -9,6 +9,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local BatteryRules = require(ServerScriptService.Rules.BatteryRules)
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local EquipmentConfig = require(ReplicatedStorage.Configurations.EquipmentConfig)
 local ExperimentService = require(ServerScriptService.Services.ExperimentService)
 local InventoryService = require(ServerScriptService.Services.InventoryService)
@@ -44,7 +45,14 @@ local function updateBattery(player: Player, itemId: string, seconds: number)
 	end
 	local max = ItemConfig[itemId].Charges :: number
 	local before = InventoryService.getCharge(player, index)
-	local charge, isStillOn = BatteryRules.step(before, isOn, seconds, max, EquipmentConfig.Batteries[itemId])
+	local charge, isStillOn = BatteryRules.step(
+		before,
+		isOn,
+		seconds,
+		max,
+		EquipmentConfig.Batteries[itemId],
+		ClassStats.get(player, "BatteryRecharge")
+	)
 	if charge ~= before then
 		InventoryService.setCharge(player, index, charge)
 	end
@@ -123,6 +131,21 @@ local function toggleFlashlight(player: Player, _effect: ItemConfig.Effect, inde
 	end
 	setActive(player, "Flashlight", not isOn)
 	return nil
+end
+
+-- Devolve carga às baterias que o jogador carrega. Retorna false se todas já estavam cheias.
+function EquipmentService.recharge(player: Player, amount: number): boolean
+	local hasChanged = false
+	for itemId in active do
+		local index = InventoryService.find(player, itemId)
+		local max = ItemConfig[itemId].Charges :: number
+		local before = if index then InventoryService.getCharge(player, index) else max
+		if index and before < max then
+			InventoryService.setCharge(player, index, math.min(max, before + amount))
+			hasChanged = true
+		end
+	end
+	return hasChanged
 end
 
 function EquipmentService.Init()

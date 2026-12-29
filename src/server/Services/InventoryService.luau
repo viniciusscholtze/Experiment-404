@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local InventoryConfig = require(ReplicatedStorage.Configurations.InventoryConfig)
 local InventoryRules = require(ServerScriptService.Rules.InventoryRules)
 local ItemConfig = require(ReplicatedStorage.Configurations.ItemConfig)
@@ -204,7 +205,7 @@ function InventoryService.Init()
 		if CharacterService.isHealthFull(player) then
 			return "HealthFull"
 		end
-		CharacterService.heal(player, effect.Amount or 0)
+		CharacterService.heal(player, (effect.Amount or 0) * ClassStats.get(player, "HealPower"))
 		return nil
 	end)
 	InventoryService.registerEffect("Treat", function(player, effect)

@@ -1,7 +1,7 @@
 --!strict
 --[[
 	Regras do combate, sem tocar no mundo: quando uma arma pode disparar, para onde o disparo vai e o
-	que ele acerta. As criaturas são cápsulas em pé, com um ponto fraco.
+	que ele acerta. O corpo de uma criatura é um conjunto de cápsulas, uma por parte, com um ponto fraco.
 ]]
 local CombatRules = {}
 
@@ -16,11 +16,11 @@ export type FireContext = {
 
 export type FireRefusal = "Dead" | "Unarmed" | "Reloading" | "TooSoon" | "Empty"
 
+-- Um cilindro de pontas redondas, de A a B.
+export type Capsule = { A: Vector3, B: Vector3, Radius: number }
+
 export type Body = {
-	-- Eixo do corpo, do chão ao topo.
-	Feet: Vector3,
-	Height: number,
-	Radius: number,
+	Capsules: { Capsule },
 	WeakSpot: Vector3,
 	WeakRadius: number,
 }
@@ -59,34 +59,65 @@ function CombatRules.applySpread(direction: Vector3, maxDegrees: number, a: numb
 	return (direction * math.cos(angle) + (right * math.cos(roll) + up * math.sin(roll)) * math.sin(angle)).Unit
 end
 
+-- Onde um raio entra em uma esfera; nil se não entra. De dentro dela, zero.
+local function enterSphere(offset: Vector3, direction: Vector3, radius: number): number?
+	local along = offset:Dot(direction)
+	local outside = offset:Dot(offset) - radius * radius
+	if outside <= 0 then
+		return 0
+	end
+	local root = along * along - outside
+	return if along < 0 and root >= 0 then -along - math.sqrt(root) else nil
+end
+
+-- O mesmo para uma cápsula: o lado do cilindro ou uma das pontas, o que vier antes.
+local function enterCapsule(origin: Vector3, direction: Vector3, capsule: Capsule): number?
+	local axis = capsule.B - capsule.A
+	local offset = origin - capsule.A
+	local length = axis:Dot(axis)
+	local best = enterSphere(offset, direction, capsule.Radius)
+	local far = enterSphere(origin - capsule.B, direction, capsule.Radius)
+	if far and (not best or far < best) then
+		best = far
+	end
+	if length < 1e-6 then
+		return best
+	end
+	local slope = axis:Dot(direction)
+	local start = axis:Dot(offset)
+	local a = length - slope * slope
+	local b = length * offset:Dot(direction) - start * slope
+	local c = length * offset:Dot(offset) - start * start - capsule.Radius * capsule.Radius * length
+	if c <= 0 and start >= 0 and start <= length then
+		return 0
+	end
+	local root = b * b - a * c
+	if a > 1e-6 and root >= 0 then
+		local travel = (-b - math.sqrt(root)) / a
+		local height = start + travel * slope
+		if travel >= 0 and height >= 0 and height <= length and (not best or travel < best) then
+			best = travel
+		end
+	end
+	return best
+end
+
 -- O que o disparo acerta em um corpo; nil se passa longe ou fora do alcance. direction é unitária.
 function CombatRules.trace(origin: Vector3, direction: Vector3, range: number, body: Body): Hit?
-	-- Onde o disparo passa mais perto do eixo, que é um segmento vertical.
-	local bottom = body.Feet + Vector3.new(0, body.Radius, 0)
-	local length = math.max(0, body.Height - body.Radius * 2)
-	local offset = origin - bottom
-	local flat = 1 - direction.Y * direction.Y
-	local along = offset:Dot(direction)
-	local travel = 0
-	if flat > 1e-4 then
-		travel = math.max(0, (direction.Y * offset.Y - along) / flat)
+	local distance: number? = nil
+	for _, capsule in body.Capsules do
+		local travel = enterCapsule(origin, direction, capsule)
+		if travel and (not distance or travel < distance) then
+			distance = travel
+		end
 	end
-	local height = math.clamp(offset.Y + direction.Y * travel, 0, length)
-	-- Presa a altura a uma ponta do eixo, o ponto mais próximo do disparo muda.
-	travel = math.max(0, (bottom + Vector3.new(0, height, 0) - origin):Dot(direction))
-	height = math.clamp(offset.Y + direction.Y * travel, 0, length)
-	local gap = (origin + direction * travel - (bottom + Vector3.new(0, height, 0))).Magnitude
-	local weakTravel = (body.WeakSpot - origin):Dot(direction)
-	local weakGap = (origin + direction * weakTravel - body.WeakSpot).Magnitude
-	-- Por trás, o disparo encontra o corpo antes do ponto fraco.
-	local isWeakSpot = weakTravel > 0 and weakTravel <= travel and weakGap <= body.WeakRadius
-	if gap > body.Radius and not isWeakSpot then
-		return nil
+	-- Por trás, ou com uma mão na frente, o disparo encontra o corpo antes do ponto fraco.
+	local weakTravel = enterSphere(origin - body.WeakSpot, direction, body.WeakRadius)
+	local isWeakSpot = weakTravel ~= nil and (distance == nil or weakTravel <= distance)
+	if isWeakSpot then
+		distance = weakTravel
 	end
-	local distance = if isWeakSpot
-		then weakTravel
-		else math.max(0, travel - math.sqrt(math.max(0, body.Radius ^ 2 - gap ^ 2)))
-	return if distance <= range then { Distance = distance, IsWeakSpot = isWeakSpot } else nil
+	return if distance and distance <= range then { Distance = distance, IsWeakSpot = isWeakSpot } else nil
 end
 
 return CombatRules

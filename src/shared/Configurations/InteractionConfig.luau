@@ -17,6 +17,8 @@ local Types: { [string]: TypeConfig } = {
 	Revive = { MaxDistance = 7, HoldSeconds = 5 },
 	-- Painel de missões da base.
 	Terminal = { MaxDistance = 9, HoldSeconds = 0 },
+	-- Classe e progresso do agente, na base.
+	AgentTerminal = { MaxDistance = 9, HoldSeconds = 0 },
 }
 
 return table.freeze({
@@ -27,6 +29,11 @@ return table.freeze({
 	-- Interações por jogador.
 	Rate = { Max = 5, Seconds = 1 },
 
+	-- Dois acionamentos seguidos do mesmo aviso, em menos que isto, contam como um.
+	RepeatSeconds = 0.15,
+
 	DoorSlideSeconds = 0.5,
+	-- Dois jogadores acionando a mesma porta em menos que isto querem a mesma coisa.
+	DoorSharedSeconds = 0.6,
 	ButtonCooldownSeconds = 1,
 })

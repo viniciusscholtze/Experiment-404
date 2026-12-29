@@ -12,6 +12,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local DocumentConfig = require(ReplicatedStorage.Configurations.DocumentConfig)
 local InteractionService = require(ServerScriptService.Services.InteractionService)
 local InventoryService = require(ServerScriptService.Services.InventoryService)
@@ -45,10 +46,25 @@ export type KindHandler = {
 local ObjectiveService = {
 	-- Um objetivo mudou. (id: string, isDone: boolean)
 	Changed = Signal.new(),
+	-- Alguém usou um equipamento que pode encerrar um acontecimento. (kind: string)
+	EquipmentUsed = Signal.new(),
+	-- Um jogador contribuiu com as próprias mãos. (player: Player, what: "Sample" | "Document")
+	Contributed = Signal.new(),
 }
+
+-- O objetivo que cada equipamento cumpre.
+local KIND_OBJECTIVES = {
+	Generator = "RestorePower",
+	Containment = "ReactivateContainment",
+	Console = "AccessConsole",
+	SampleContainer = "CollectSamples",
+	Document = "FindDocuments",
+} :: { [string]: string }
 
 local folder = ReplicatedStorage.Objectives
 local kinds: { [string]: KindHandler } = {}
+-- Os objetos interativos desta partida, por Kind.
+local equipment: { [string]: { Instance } } = {}
 local states: { ObjectiveRules.State } = {}
 -- Objetivos concluídos nesta partida, para os resultados.
 local readDocuments: { [Instance]: boolean } = {}
@@ -94,6 +110,34 @@ function ObjectiveService.disable(target: Instance)
 	InteractionService.setEnabled(target, false)
 end
 
+-- Liga ou desliga o aviso de todos os equipamentos de um Kind.
+function ObjectiveService.setKindEnabled(kind: string, isEnabled: boolean)
+	for _, target in equipment[kind] or {} do
+		InteractionService.setEnabled(target, isEnabled)
+	end
+end
+
+export type PendingPoint = { Kind: string, Position: Vector3 }
+
+-- Onde ainda há o que fazer: equipamentos e documentos de objetivos incompletos e, com os principais
+-- prontos, a retirada.
+function ObjectiveService.getPending(): { PendingPoint }
+	local points: { PendingPoint } = {}
+	for kind, targets in equipment do
+		local state = ObjectiveRules.find(states, KIND_OBJECTIVES[kind] or "")
+		local isPending = if kind == "ExtractionPanel"
+			then ObjectiveRules.arePrimaryDone(states)
+			else state ~= nil and not ObjectiveRules.isDone(state)
+		for _, target in if isPending then targets else {} do
+			local anchor = target:FindFirstChild("PromptAnchor")
+			if anchor and anchor:IsA("BasePart") and not readDocuments[target] then
+				table.insert(points, { Kind = kind, Position = anchor.Position })
+			end
+		end
+	end
+	return points
+end
+
 -- Cria o objeto interativo de um ponto.
 local function equip(point: BasePart, kind: string, documentId: string?): Model
 	local target: Model
@@ -123,6 +167,8 @@ local function equip(point: BasePart, kind: string, documentId: string?): Model
 	target:SetAttribute("DocumentId", documentId)
 	target:AddTag(Tags.Interactable)
 	target.Parent = point.Parent
+	equipment[kind] = equipment[kind] or {}
+	table.insert(equipment[kind], target)
 	return target
 end
 
@@ -188,6 +234,7 @@ function ObjectiveService.clear()
 	states = {}
 	secretRoom = nil
 	table.clear(readDocuments)
+	table.clear(equipment)
 	folder:ClearAllChildren()
 end
 
@@ -230,25 +277,32 @@ function ObjectiveService.Init()
 
 	ObjectiveService.registerKind("Generator", {
 		actionText = Texts.Actions.Restart,
-		interact = function(_, target)
-			if PowerService.isPowered() then
-				return
-			end
-			PowerService.setPowered(true)
-			NoiseService.emit((target:FindFirstChild("PromptAnchor") :: BasePart).Position, "Generator")
+		interact = function(player, target)
+			NoiseService.emit(
+				(target:FindFirstChild("PromptAnchor") :: BasePart).Position,
+				"Generator",
+				nil,
+				ClassStats.get(player, "MachineNoise")
+			)
 			ObjectiveService.disable(target)
-			ObjectiveService.advance("RestorePower")
+			-- Já ligado, religar serve para desfazer um apagão.
+			if not PowerService.isPowered() then
+				PowerService.setPowered(true)
+				ObjectiveService.advance("RestorePower")
+			end
+			ObjectiveService.EquipmentUsed:fire("Generator")
 		end,
 	})
 	ObjectiveService.registerKind("Containment", {
 		actionText = Texts.Actions.Reactivate,
 		interact = function(player, target)
-			if not PowerService.isPowered() then
-				Network.send(player, "Notify", "NoPower")
+			if not PowerService.isPoweredAt((target:FindFirstChild("PromptAnchor") :: BasePart).Position) then
+				Network.send(player, "Notify", if PowerService.isPowered() then "SectorBlackout" else "NoPower")
 				return
 			end
 			ObjectiveService.disable(target)
 			ObjectiveService.advance("ReactivateContainment")
+			ObjectiveService.EquipmentUsed:fire("Containment")
 		end,
 	})
 	ObjectiveService.registerKind("SampleContainer", {
@@ -256,6 +310,7 @@ function ObjectiveService.Init()
 		interact = function(player)
 			if InventoryService.take(player, SAMPLE_ITEM) then
 				ObjectiveService.advance("CollectSamples")
+				ObjectiveService.Contributed:fire(player, "Sample")
 			else
 				Network.send(player, "Notify", "NoSample")
 			end
@@ -268,6 +323,7 @@ function ObjectiveService.Init()
 			if not readDocuments[target] then
 				readDocuments[target] = true
 				ObjectiveService.advance("FindDocuments")
+				ObjectiveService.Contributed:fire(player, "Document")
 			end
 		end,
 	})

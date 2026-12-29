@@ -24,6 +24,8 @@ return table.freeze({
 	ExperimentPoint = "ExperimentPoint",
 	-- Pontos escolhidos para esta partida, entre os ExperimentPoint.
 	ExperimentSpawn = "ExperimentSpawn",
+	-- Boca de duto, no chão junto à parede, com a frente para dentro da sala.
+	Duct = "Duct",
 	-- O corpo de um experimento.
 	Experiment = "Experiment",
 })

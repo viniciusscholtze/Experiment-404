@@ -27,6 +27,10 @@ check "Tipos e lint" "$luau_lsp" analyze --platform=roblox --sourcemap=sourcemap
 	--definitions=.tools/types/globalTypes.d.luau src
 check "Sintaxe dos testes" "$lune" run tests/syntax
 check "Unidade" "$lune" run tests/unit
+check "Posturas" "$lune" run tests/poses
+check "Eventos e Rastejante" "$lune" run tests/events
+check "Som e luz" "$lune" run tests/atmosphere
+check "Progressão" "$lune" run tests/progression
 check "Arquivo do jogo" "$lune" run tests/place
 check "Módulos do mapa" "$lune" run tests/modules
 check "Geração de mapas" "$lune" run tests/generation

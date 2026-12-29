@@ -50,6 +50,25 @@ O que a interface precisa mostrar é escrito pelo servidor em atributos de `Repl
 ### Regras puras separadas dos serviços
 Sorteio do mapa, percepção da IA, cálculo de recompensas e afins ficam em módulos sem acesso ao `game`, testáveis em segundos fora do Studio.
 
+### Acontecimentos decididos por regras puras
+O que pode acontecer, junto com o quê e onde sai de `EventRules`, que recebe um resumo da partida e não toca no mundo. Assim, milhares de partidas são simuladas em segundos para provar que uma combinação proibida nunca surge e que nenhuma porta trancada prende alguém.
+
+### Corpo do Rastejante só no cliente
+O servidor tem apenas a raiz; as peças visíveis são montadas e movidas por cada cliente, de uma vez por quadro. Nada além da posição e da postura passa pela rede, e o servidor calcula os acertos com a mesma postura.
+
+### Som inteiro no cliente
+Nenhum som passa pela rede. Cada cliente reage ao que o servidor já publica (estado das criaturas, portas, energia, acontecimentos) e decide o que se ouve. Assim o áudio não custa nada ao servidor, e um cliente adulterado só engana a si mesmo.
+
+### Progresso com cadeado por servidor
+O perfil é guardado junto com o nome do servidor que está com ele. Ao viajar da base para a missão, o servidor novo espera o antigo soltar; se ele tiver caído, assume depois de alguns segundos, e o antigo não consegue mais gravar por cima. Cada missão tem um identificador, guardado no próprio perfil quando é paga: a recompensa e a marca de que foi paga entram na mesma gravação, então nunca há uma sem a outra.
+
+Quando o perfil não pode ser lido, o jogador usa um provisório que nunca é gravado. Perder uma partida é melhor que apagar o progresso inteiro com um perfil vazio.
+
+`ProfileStore` não conhece o `DataStoreService`: recebe quem guarda. O mesmo código roda no jogo publicado, na memória do Studio e nos testes, com um armazenamento que falha de propósito.
+
+### Classe lida por atributos
+O que a classe muda é consultado por `ClassStats`, que lê os atributos do `Player`, no servidor e no cliente. Combate, interações, vida e ruído perguntam a ele e não dependem do serviço de classes. O cliente usa o mesmo cálculo só para mostrar; quem decide é o servidor, com os atributos dele.
+
 ### Pastas criadas junto com o conteúdo
 Os serviços da seção 15 não existem como arquivos vazios: cada um nasce na etapa que o implementa. Também não há ScreenGuis vazias em `StarterGui`.
 
@@ -92,12 +111,15 @@ src/shared/Configurations     Valores ajustáveis
 src/shared/Shared             Contratos entre cliente e servidor
 src/shared/Modules            Módulos reutilizáveis
 src/server/Main.server.luau   Ordem de inicialização do servidor
-src/server/Core               Rede e papel do servidor
+src/server/Core               Rede, papel do servidor e gravação do progresso
 tools/map                     Gerador dos modelos: peças, móveis e módulos
 src/server/Rules              Regras puras, testáveis fora do Studio
 src/server/Services           Um módulo por serviço da seção 15.1
+src/server/AI                 Criaturas: percepção, movimento e dutos
+src/server/Events             Um módulo por acontecimento aleatório
+src/server/Abilities          Um módulo por habilidade de classe
 src/client/init.client.luau   Ordem de inicialização do cliente
-src/client/Core               Rede e sessão
+src/client/Core               Rede, sessão, áudio e progresso recebido
 src/client/Controllers        Um módulo por controlador
 src/client/UI                 Componentes do HUD e telas (menus na 12)
 assets                        Modelos .rbxm gerados por tools/map
@@ -122,6 +144,7 @@ Vale para todas: `tools/check.sh` sem erros, teste no Studio sem falhas, documen
 | 09 Multiplayer | Derrubado, revivido, eliminado e espectador sincronizados; sair no meio não quebra a missão |
 | 09B Visual | Monstros e personagens com forma própria, animações por estado e mãos em primeira pessoa, sem perder quadros (ver abaixo) |
 | 10 Eventos | Cinco eventos com aviso, duração e resposta; combinações proibidas nunca ocorrem; EX-027 funcional |
+| 10B Atmosfera | Toda ação relevante tem som com lugar e distância; paredes abafam; cada criatura se reconhece de ouvido; o escuro exige a lanterna, sem perda de quadros |
 | 11 Progressão | Perfil sobrevive a sair e voltar; recompensa nunca paga duas vezes; cinco classes com habilidade |
 | 12 Interface e áudio | Todo botão funciona; dez menus, HUD e áudio espacial |
 | 13 Testes | Lista da seção 24 inteira executada e registrada |
@@ -150,6 +173,14 @@ Etapa acrescentada a pedido em 23/12/2026; não está na especificação origina
 - Com duas criaturas e dois jogadores à vista, os quadros por segundo não caem mais de 10% em relação à versão anterior, medidos no mesmo PC.
 - Tudo é conferido por captura de tela, e as baterias de criatura, combate e multijogador continuam passando.
 
-**Decidido em 23/12/2026:** o Observador usará um modelo 3D pronto, com esqueleto, animado por código. As opções estão no [progresso](PROGRESSO.md). O texto abaixo é o que se avaliou antes.
+### Etapa 10B – Som e iluminação
 
-**Origem das malhas.** Há dois caminhos: montar o corpo com peças do próprio Roblox, sem nada a enviar, ou modelar malhas no Blender e enviá-las para a conta, com resultado melhor. Animações feitas por código dispensam o envio; as do editor do Roblox precisam ser publicadas na conta.
+Acrescentada em 27/12/2026, a pedido, depois de jogar: o jogo não parecia de terror. Adianta o áudio e a atmosfera que a especificação previa na Etapa 12; os menus e as opções de volume continuam lá.
+
+### Corpo do Observador
+
+**Decidido em 23/12/2026:** o Observador usará um modelo 3D pronto, com esqueleto, animado por código. Escolhido o [Lesser Cyclops Variant Rig](../CREDITOS.md). O texto abaixo é o que se avaliou antes.
+
+**Como ele se mexe.** Não há animações gravadas: `ObserverPose` calcula as juntas a cada quadro. Vantagens: nada a publicar na conta além da malha, pés que acompanham o chão em qualquer velocidade, e servidor e clientes chegando à mesma postura sem enviar os ossos pela rede. O corpo que os disparos acertam deixou de ser um cilindro único e passou a ser um conjunto de cápsulas, uma por parte do corpo.
+
+**Origem das malhas (avaliação anterior).** Há dois caminhos: montar o corpo com peças do próprio Roblox, sem nada a enviar, ou modelar malhas no Blender e enviá-las para a conta, com resultado melhor. Animações feitas por código dispensam o envio; as do editor do Roblox precisam ser publicadas na conta.

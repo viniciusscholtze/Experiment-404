@@ -11,7 +11,9 @@ Projeto de Vinicius. **Foi usada inteligência artificial no desenvolvimento**, 
 - [Especificação](docs/ESPECIFICACAO.md): o que o jogo deve ser.
 - [Análise técnica](docs/ANALISE_TECNICA.md): arquitetura, riscos e critérios de conclusão das etapas.
 - [Progresso](docs/PROGRESSO.md): o que está pronto e o que falta.
+- [Guia de testes](docs/GUIA_DE_TESTE.md): o que mudou na última etapa, como jogar e o que conferir.
 - [Publicação privada](docs/PUBLICACAO.md): como publicar para testar com outras pessoas.
+- [Créditos](CREDITOS.md): obras de outros autores usadas no jogo.
 
 ## Abrir o jogo
 
@@ -52,6 +54,7 @@ Para entrar direto no laboratório, abra `build/Laboratorio.rbxl`, uma cópia qu
 | Recarregar | R | Y | Botão RECARREGAR |
 | Ligar a lanterna | F | Direcional para cima | Botão LANTERNA |
 | Largar item | G | B | Botão LARGAR |
+| Usar a habilidade da classe | Q | L2 | Botão HABILIDADE |
 | Pedir ajuda, derrubado | H | Direcional para baixo | Botão AJUDA |
 | Trocar de colega, como espectador | Clique | R1 | Botão PRÓXIMO |
 
@@ -59,11 +62,12 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 
 ### Como se joga uma missão
 
-1. Na base, use o **Painel de missões** (recepção ou sala de comando), crie um grupo, escolha a missão e o tamanho e inicie. Quem entra no grupo confirma que está pronto.
-2. A missão começa sem energia: religue o gerador.
-3. Cumpra os objetivos principais, no canto da tela. Os secundários são opcionais.
-4. Chame a retirada no painel da sala de extração. O alarme dura 60 segundos; ao fim, embarca quem estiver na sala.
-5. Depois dos resultados, todos voltam à base.
+1. No **Terminal do agente** (recepção ou preparação), desbloqueie uma classe. Os créditos iniciais pagam uma. Dá para jogar sem classe, mas sem habilidade.
+2. Na base, use o **Painel de missões** (recepção ou sala de comando), crie um grupo, escolha a missão e o tamanho e inicie. Quem entra no grupo confirma que está pronto.
+3. A missão começa sem energia: religue o gerador.
+4. Cumpra os objetivos principais, no canto da tela. Os secundários são opcionais.
+5. Chame a retirada no painel da sala de extração. O alarme dura 60 segundos; ao fim, embarca quem estiver na sala.
+6. Depois dos resultados, todos voltam à base.
 
 No Studio, a missão roda no mesmo servidor, porque o teletransporte só funciona no jogo publicado: a base some durante a partida e volta no fim.
 
@@ -74,9 +78,67 @@ O EX-001, o Observador, só percebe quem se mexe. É mais rápido que quem anda 
 - `Rules/AIBrain.luau` decide, a partir do que a criatura percebe: é puro e testado fora do Studio.
 - `AI/ExperimentAgent.luau` monta a percepção, anda, abre portas e causa dano.
 - `ExperimentService` faz as criaturas surgirem na missão e as conduz no mesmo laço.
+- `Modules/ObserverPose.luau` calcula onde fica cada osso, a partir do estado, da velocidade e do tempo. O servidor o usa para saber onde estão o olho e o corpo que os disparos acertam; cada cliente, para mover o que aparece.
+- `CreatureController`, no cliente, aplica os ossos. O servidor só envia a posição da raiz e os atributos `Pose`, `PoseAt` e `Hits`.
 - Para fazer barulho, chame `NoiseService.emit(posição, tipo)`.
 
+**Mudar uma postura:** edite os números em `POSTURES`, em `ObserverPose.luau`. Os testes de unidade acusam ossos esticados, cabeça mais alta que as portas, pés que escorregam e saltos entre posturas.
+
+**Trocar a malha:** ela fica na conta do Roblox, e o jogo guarda só os endereços, em `assets/models/Observer.rbxm`.
+
+1. Gere o arquivo com `tools/model/build_observer.py`.
+2. Em um lugar vazio do Studio, use **Importar**, com a unidade em **Quadrícula** e **Manter ossos de influência zero** marcado. Salve o lugar no disco.
+3. Rode `lune run tools/model/extract LUGAR.rbxl Observer assets/models/Observer.rbxm` e depois `bash tools/check.sh`, que acusa um osso faltando ou fora do lugar.
+
+O primeiro desenho da malha trava o jogo por meio segundo; por isso o `CreatureController` o faz atrás da tela de carregamento. Os modelos em `ReplicatedStorage.Assets.Creatures` servem só para isso.
+
+O EX-027, o Rastejante, usa a mesma máquina de estados, com o que é só dele nos campos opcionais do perfil: ouve mais longe (`HearingFactor`), segue passos (`HuntsBySound`), é mais lento no claro (`LitSpeedFactor`), viaja por dutos (`DuctSpeed`) e foge da lanterna (`Glare`).
+
+- `Rules/DuctRules.luau` escolhe os dutos e `AI/DuctTravel.luau` conduz a viagem. Uma boca de duto é uma peça com a tag `Duct`; `Furniture.duct`, em `tools/map`, monta uma completa.
+- `GlareService` diz quem o ilumina, pela direção do corpo no servidor; `Rules/GlareRules.luau`, quanto ele aguenta.
+- O servidor só tem a raiz dele. O corpo é montado em cada cliente por `CrawlerPuppet`, com as peças de `tools/map/Crawler.luau` e as posturas de `Modules/CrawlerPose.luau`.
+- **Nova criatura:** um perfil em `ExperimentConfig`, um modelo em `tools/map/Experiments.luau` e um cálculo de postura em `CreatureRigs.luau`.
+
 No Studio, o atributo **StudioExperiments** de `ServerScriptService` liga ou desliga as criaturas da missão.
+
+### Acontecimentos
+
+| Acontecimento | O que faz | Como responder |
+|---|---|---|
+| Apagão | Um setor perde a energia, inclusive os corredores | Religar o gerador, ou esperar 75 s |
+| Contenção violada | O EX-027 sai pelos dutos por 150 s | Reativar a contenção, usar a lanterna, não correr |
+| Alarme falso | Uma sirene atrai as criaturas para uma sala | Console da segurança, ou aproveitar a distração |
+| Vazamento químico | Uma sala ou corredor contamina por 60 s | Evitar o lugar; descontaminante |
+| Bloqueio de segurança | Até quatro portas trancam por 50 s | Console da segurança, ou esperar |
+
+O primeiro vem de 60 a 90 segundos depois do início; os seguintes, a cada 45 a 75. Os números ficam em `EventConfig.luau`.
+
+- `Rules/EventRules.luau` diz o que pode acontecer: no máximo dois ao mesmo tempo, um limite de dificuldade (menor para quem joga sozinho ou com alguém derrubado) e pares proibidos. Nada começa depois de chamada a retirada.
+- O bloqueio nunca prende ninguém nem fecha o caminho até corredores, gerador, segurança, contenção e extração.
+- `EventService` conduz; cada acontecimento é um módulo de `src/server/Events`, com `prepare`, `warn`, `start` e `stop`. Os ativos ficam em `ReplicatedStorage.Events`.
+- `PowerService.isPoweredAt(posição)` diz se um equipamento funciona ali; `isLitAt`, se há luz comum.
+- **Novo acontecimento:** um item em `EventConfig`, um módulo de mesmo nome em `src/server/Events` e os textos em `Texts.Events`. O teste de eventos cobra os três.
+
+**Testar sem esperar o sorteio**, só no Studio: durante a missão, aperte `/` e escreva no chat `/evento` seguido de `apagao`, `fuga`, `alarme`, `vazamento` ou `bloqueio`. `/evento pular` vai para a fase seguinte, e `/evento fim` encerra tudo. O atributo **StudioEvents** de `ServerScriptService` liga ou desliga os sorteios.
+
+### Som e iluminação
+
+Todo som toca no cliente, em reação ao que o servidor já publica.
+
+- `Configurations/SoundConfig.luau` lista os sons: gravações, volume, alcance. `Peak` é o pico medido da gravação; com ele, `Volume` 1 é sempre um som forte.
+- `Core/Audio.luau` os toca: `Audio.play(nome, lugar)` uma vez, `Audio.loop` sem parar, `Audio.fade` e `Audio.stop`. O lugar é uma peça, um ponto ou `nil`, para a interface.
+- `CreatureSoundController`, `AgentSoundController`, `WorldSoundController` e `SoundscapeController` decidem o que tocar. `Modules/Tension.luau` calcula o perigo em volta.
+- **Novo som:** um item em `SoundConfig` e quem o toque. O teste `tests/atmosphere` acusa um som que falta ou que sobra.
+- A claridade da missão fica em `AmbienceConfig.luau` (`Lighting` e `Lamps`), e a chance de corredores queimados, em `GenerationConfig.luau`.
+
+### Agentes
+
+Cada jogador recebe um número, o menor livre no servidor, e a cor sai dele. Os dois aparecem no uniforme e na lista da equipe.
+
+- `UniformService` tira as roupas do avatar, mantém rosto, cabelo e chapéu, e solda as peças do uniforme. As medidas saem do corpo de cada um, em proporção, na tabela `PIECES`.
+- `Modules/AgentPose.luau` tem as posturas de rastejar, ser socorrido, socorrer e levantar; `AgentPoseController` as aplica em cada cliente, por cima da animação do Roblox.
+- `ViewmodelController` mostra o item e as mãos em primeira pessoa. Onde cada mão segura cada item fica em `GripConfig.luau`: um item novo precisa de uma entrada, e o teste de unidade cobra.
+- As cores ficam em `AgentConfig.luau`.
 
 ### Combate e equipamentos
 
@@ -97,6 +159,26 @@ Os números ficam em `WeaponConfig.luau` e `EquipmentConfig.luau`; a carga inici
 - `InventoryService.Changed` avisa quando muda o inventário ou o item na mão.
 - **Nova arma:** acrescente-a em `ItemConfig` e `WeaponConfig` com o mesmo nome e crie o modelo, com uma peça `Muzzle` na ponta.
 - **Novo efeito ao usar um item:** `InventoryService.registerEffect`, no `Init` de um serviço.
+
+### Classes, recompensas e progresso
+
+| Classe | O tempo todo | Habilidade (Q) |
+|---|---|---|
+| Segurança | Armas mais fortes, recarga mais rápida, sofre menos dano | Segura todos os golpes por alguns segundos |
+| Cientista | Reconhece criaturas à vista, ganha mais dados | Mostra criaturas e amostras através das paredes |
+| Engenheiro | Aciona equipamentos mais rápido, gerador mais silencioso, baterias recarregam antes | Recarrega baterias e aciona em um terço do tempo |
+| Médico | Kits curam mais, socorro mais rápido | Cura quem está por perto e trata contaminação |
+| Explorador | Passos mais silenciosos, percebe itens à vista | Mostra itens e objetivos através das paredes |
+
+Cada classe tem cinco níveis, e o último traz um efeito a mais. Subir custa créditos, dados experimentais e nível de agente. Os números ficam em `ClassConfig.luau`; as recompensas, em `EconomyConfig.luau` e `ProgressionConfig.luau`.
+
+- `Modules/ClassStats.luau` diz o que a classe de um jogador muda. Quem calcula dano, tempo ou ruído pergunta a ele.
+- `AbilityService` confere e executa as habilidades; cada uma é um módulo de `src/server/Abilities`.
+- `EconomyService` anota o que cada um faz e paga no fim. `Rules/RewardRules.luau` faz a conta: o que é da equipe depende de como o jogador terminou e de quanto tempo esteve presente; o que ele fez é dele por inteiro.
+- `ProfileService` carrega e salva. Todo o progresso muda por `ProfileService.change`, e o formato é conferido por `Rules/ProfileRules.luau`. **Ao mudar o formato**, aumente `ProfileConfig.Version`.
+- **No Studio, o progresso fica só na memória** e some ao fechar. No jogo publicado, vai para o DataStore `Profiles`.
+
+**Testar sem juntar recursos**, só no Studio, pelo chat: `/classe medico 5` (ou `seguranca`, `cientista`, `engenheiro`, `explorador`, com o nível de 1 a 5) troca a classe na hora, mesmo na missão; `/creditos 1000`, `/xp 500` e `/dados 10` somam ao progresso.
 
 ### Derrubado, socorro e espectador
 
@@ -139,7 +221,7 @@ No Studio, também é possível escolher a missão de quem já começa no labora
 | `src/shared/Configurations` | ReplicatedStorage/Configurations | Valores ajustáveis |
 | `src/shared/Shared` | ReplicatedStorage/Shared | Contratos entre cliente e servidor: remotes e atributos |
 | `src/shared/Modules` | ReplicatedStorage/Modules | Módulos reutilizáveis |
-| `src/server` | ServerScriptService | `Main`, `Core` (rede e papel do servidor), `Services` e `Rules` (regras puras) |
+| `src/server` | ServerScriptService | `Main`, `Core` (rede e papel do servidor), `Services`, `AI`, `Events` e `Rules` (regras puras) |
 | `src/client` | StarterPlayerScripts/ClientController | Inicialização, `Core` (rede e sessão), `Controllers` e `UI` |
 | `src/character` | StarterCharacterScripts | Desliga a regeneração automática de vida do Roblox |
 | `assets` | Workspace/Lobby e ReplicatedStorage/Assets | Modelos gerados por `tools/map`; não edite à mão |
@@ -239,7 +321,8 @@ Qualquer mudança no catálogo, nos pesos ou no gerador muda os mapas de todas a
 | `ResourcePoint` | Onde pode haver um item |
 | `ObjectivePoint` | Onde pode haver um objetivo (atributo `Kind`) |
 | `ExperimentPoint` | Onde um experimento pode surgir |
-| `LightFixture` | Luminária: `Mode` (`Steady`, `Flicker`, `Off`) e `Powered` |
+| `Duct` | Boca de duto, com a frente para dentro da sala |
+| `LightFixture` | Luminária: `Mode` (`Steady`, `Flicker`, `Off`), `Powered` e `Alert` (aviso de um acontecimento) |
 
 **Novo módulo:** acrescente-o ao catálogo e crie o conteúdo. `tools/check.sh` reprova o módulo se houver passagem obstruída, saída para fora do mapa, falta de piso ou teto, ponto inacessível, peça fora dos limites ou peças demais.
 
@@ -279,6 +362,22 @@ As criaturas e o combate, na planta fixa:
 
 ```powershell
 .\tools\studio-test.ps1 combat -TimeoutSeconds 400
+```
+
+O EX-027 e os acontecimentos:
+
+```powershell
+.\tools\studio-test.ps1 crawler -TimeoutSeconds 400
+```
+
+```powershell
+.\tools\studio-test.ps1 events -TimeoutSeconds 400
+```
+
+Para rodar várias seguidas, ou todas, com um resumo (sem nada, são 12, em cerca de meia hora):
+
+```powershell
+.\tools\studio-suite.ps1 mission,creature,sound
 ```
 
 Com jogadores de verdade, cada um em sua janela. Dois já pesam em um PC com 8 GB de memória; feche outras janelas do Studio antes:
@@ -321,7 +420,7 @@ Os números de desempenho só valem com a janela do Studio na frente; `-Focus` a
 .\tools\studio-test.ps1 mission -Focus
 ```
 
-Para conferir o visual, `tour` para 12 segundos em cada sala do laboratório, e `preview` para em três pontos, 45 segundos em cada, na base. `creaturetour` mostra a criatura; `combattour`, cada arma e equipamento na mão; e `lifetour`, com dois jogadores, o derrubado e o espectador:
+Para conferir o visual, `tour` para 12 segundos em cada sala do laboratório, e `preview` para em três pontos, 45 segundos em cada, na base. `creaturetour` mostra a criatura; `agenttour`, o uniforme, as posturas e as mãos; `performance`, com `-Focus`, mede os quadros por segundo com duas delas à vista; `combattour`, cada arma e equipamento na mão; e `lifetour`, com dois jogadores, o derrubado e o espectador:
 
 ```powershell
 .\tools\studio-test.ps1 tour

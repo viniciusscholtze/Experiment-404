@@ -56,6 +56,10 @@ test("o arquivo principal abre como base e com streaming", function()
 	equal(game:GetService("Workspace").StreamingEnabled, true)
 end)
 
+test("o chat é o atual do Roblox: o antigo não funciona mais", function()
+	equal(game:GetService("TextChatService").ChatVersion, roblox.Enum.ChatVersion.TextChatService)
+end)
+
 test("a câmera é travada em primeira pessoa", function()
 	equal(game:GetService("StarterPlayer").CameraMode, roblox.Enum.CameraMode.LockFirstPerson)
 end)
@@ -126,6 +130,7 @@ end)
 
 test("os corpos das criaturas se mexem: só a raiz colide, e nada está ancorado", function()
 	for _, model in find("ServerStorage/Experiments"):GetChildren() do
+		assert(find(`ReplicatedStorage/Assets/Creatures/{model.Name}`), model.Name)
 		assert(model:FindFirstChildOfClass("Humanoid") and model.PrimaryPart, model.Name)
 		for _, part in model:GetDescendants() do
 			if part:IsA("BasePart") then
@@ -144,12 +149,13 @@ test("os corpos das criaturas se mexem: só a raiz colide, e nada está ancorado
 	end
 end)
 
-test("a base tem painel de missões", function()
-	local terminals = 0
+test("a base tem painel de missões e terminal do agente", function()
+	local terminals = {}
 	for _, target in tagged(game:GetService("Workspace"), Tags.Interactable) do
-		terminals += if target:GetAttribute("InteractionType") == "Terminal" then 1 else 0
+		terminals[target:GetAttribute("InteractionType")] = true
 	end
-	assert(terminals > 0, "nenhum painel")
+	assert(terminals.Terminal, "nenhum painel")
+	assert(terminals.AgentTerminal, "nenhum terminal do agente")
 end)
 
 test("toda porta tem folhas que deslizam, e toda porta trancada tem um botão no mesmo canal", function()
@@ -174,6 +180,20 @@ test("toda porta tem folhas que deslizam, e toda porta trancada tem um botão no
 			assert(channel and channels[channel], `{door:GetAttribute("Label")}: sem botão`)
 		end
 	end
+end)
+
+test("toda peça do Rastejante segue um osso que existe", function()
+	local CrawlerPose = require("./loader")("src/shared/Modules/CrawlerPose.luau")
+	local body = CrawlerPose.new()
+	CrawlerPose.step(body, { Pose = "Patrolling", Elapsed = 0, Clock = 0, Speed = 0 }, 0)
+	local frames = CrawlerPose.solve(body)
+	local glowing = 0
+	for _, part in find("ReplicatedStorage/Assets/Creatures/Crawler"):GetChildren() do
+		assert(frames[part:GetAttribute("Bone")], `{part.Name}: osso {part:GetAttribute("Bone")}`)
+		assert(part.Anchored and not part.CanCollide and not part.CanQuery, part.Name)
+		glowing += if part:GetAttribute("Glow") then 1 else 0
+	end
+	assert(glowing > 4, "faltam as fendas acesas")
 end)
 
 -- O Studio ignora a propriedade Position em arquivos montados pelo Rojo: sem CFrame, a peça vai

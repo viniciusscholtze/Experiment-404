@@ -71,6 +71,31 @@ return function()
 		equal(command("CountFloatingItems"), 0)
 	end)
 
+	test("toda porta abre e fecha no próprio lugar, duas vezes, no servidor e para o jogador", function()
+		for _ = 1, 2 do
+			for _, isOpen in { 1, 0 } do
+				local report = command("MoveAllDoors", isOpen)
+				assert(report.Count >= 24, `{report.Count} folhas`)
+				equal(report.Wrong, "")
+				-- O que este jogador vê, nas portas que o streaming lhe mandou.
+				task.wait(0.5)
+				local seen = 0
+				for _, door in CollectionService:GetTagged("Door") do
+					for _, leaf in if door:IsDescendantOf(workspace) then door:GetChildren() else {} do
+						if leaf.Name == "Leaf" and leaf.PrimaryPart then
+							seen += 1
+							local slide = leaf:GetAttribute("SlideOffset") :: Vector3
+							local expected = door:GetPivot() * (slide * (if isOpen == 1 then 1.5 else 0.5) + Vector3.new(0, 4, 0))
+							local apart = (leaf.PrimaryPart.Position - expected).Magnitude
+							assert(apart < 0.1, `{door:GetAttribute("Label")}: a folha está a {apart} studs do lugar`)
+						end
+					end
+				end
+				assert(seen >= 2, "nenhuma porta por perto")
+			end
+		end
+	end)
+
 	test("a porta da entrada leva ao corredor", function()
 		teleport(2 * CELL, 5 * CELL - 7)
 		local door = nearestDoor("Entrada")
@@ -78,7 +103,9 @@ return function()
 		assert(waitUntil(function()
 			return door:GetAttribute("Open") == true
 		end, 3), "não abriu")
-		task.wait(1)
+		-- Continua aberta: um clique não pode valer por dois.
+		task.wait(1.5)
+		equal(door:GetAttribute("Open"), true)
 		local humanoid = getRoot().Parent:FindFirstChildOfClass("Humanoid") :: Humanoid
 		local deadline = os.clock() + 1.2
 		while os.clock() < deadline do
@@ -86,7 +113,7 @@ return function()
 			RunService.RenderStepped:Wait()
 		end
 		humanoid:Move(Vector3.zero)
-		assert(getRoot().Position.Z < 4.5 * CELL - 1, `parou em Z {getRoot().Position.Z}`)
+		assert(getRoot().Position.Z < 4.5 * CELL - 1, `parou em Z {getRoot().Position.Z}; aberta: {door:GetAttribute("Open")}, folha em {(door:FindFirstChild("Leaf") :: any).PrimaryPart.Position}, porta em {(door :: Model):GetPivot().Position}`)
 	end)
 
 	test("a passagem secreta só aparece de perto e abre ao segurar", function()
@@ -135,7 +162,10 @@ return function()
 			end
 		end
 		assert(flickering and broken, "faltam luminárias por perto")
-		equal(broken.Panel.Light.Enabled, false)
+		-- Uma luminária que o streaming acabou de trazer leva um instante para ser apagada.
+		assert(waitUntil(function()
+			return broken.Panel.Light.Enabled == false
+		end, 4), `a queimada está acesa: {broken:GetFullName()}, sem energia: {broken:GetAttribute("Powered")}, aviso: {broken:GetAttribute("Alert")}`)
 
 		local light = flickering.Panel.Light
 		local changes, times = 0, {}

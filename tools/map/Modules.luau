@@ -6,6 +6,7 @@
 	  ResourcePoint   - onde pode haver um item.
 	  ObjectivePoint  - onde pode haver um objetivo. Atributo Kind.
 	  ExperimentPoint - onde um experimento pode surgir.
+	  Duct            - boca de duto, por onde o Rastejante entra e sai.
 ]]
 local roblox = require("@lune/roblox")
 local Furniture = require("./Furniture")
@@ -60,7 +61,7 @@ function Contents.CorridorStraight()
 		Furniture.pipes(at(-3.6, 0), 22, Shell.CORRIDOR_HEIGHT),
 		ceilingLight(0, -5, 90, Shell.CORRIDOR_HEIGHT),
 		ceilingLight(0, 6, 90, Shell.CORRIDOR_HEIGHT, { Mode = "Flicker" }),
-		Furniture.vent(at(4.95, 2, WEST, 7.4)),
+		Furniture.duct(at(5, 5, WEST)),
 		Furniture.debris(at(3, -3, 30)),
 		resource(-3.8, 0, 3),
 		experiment(0, 0),
@@ -73,6 +74,7 @@ function Contents.CorridorCorner()
 		Furniture.barrel(at(-3.4, 3.4)),
 		Furniture.barrel(at(-3.5, 1, 40), Color3.fromRGB(96, 108, 110)),
 		Furniture.vent(at(0, 4.95, NORTH, 7.4)),
+		Furniture.duct(at(-5, -2.8, EAST)),
 		resource(-1, 0, 3.8),
 		experiment(1, -1),
 	}
@@ -85,6 +87,7 @@ function Contents.CorridorJunction()
 		Furniture.pipes(at(-3.6, 0), 22, Shell.CORRIDOR_HEIGHT),
 		Kit.sign(at(-4.9, 0, 90, 6), 5, 1.6, "SETOR B\nBIOLÓGICO", AMBER),
 		Furniture.crate(at(-3.4, 4, 12), 2),
+		Furniture.duct(at(-5, -2.6, EAST)),
 		resource(-3.4, 2, 4),
 		experiment(1, 0),
 	}
@@ -130,7 +133,8 @@ function Contents.Extraction()
 		Kit.detail("StripeNorth", Vector3.new(14, 0.16, 0.6), CFrame.new(0, 0.08, -9), Kit.Colors.Stripe),
 		Kit.detail("StripeSouth", Vector3.new(14, 0.16, 0.6), CFrame.new(0, 0.08, 3), Kit.Colors.Stripe),
 		Kit.sign(at(0, -10.9, 0, 7.2), 10, 1.8, "EXTRAÇÃO", GREEN),
-		roomLight(0, -3, { Length = 8, Range = 28, Color = GREEN, Shadows = true }),
+		-- Mais forte que as outras: é o ponto de chegada, e o verde rende pouca luz.
+		roomLight(0, -3, { Length = 8, Range = 34, Brightness = 5, Color = GREEN, Shadows = true }),
 		Furniture.lockers(at(10, -3, WEST), 4),
 		Furniture.bench(at(-9.5, -3, EAST), 5, false),
 		objective("ExtractionPanel", -9.5, Furniture.BENCH_TOP, -4.4, EAST),
@@ -154,6 +158,7 @@ function Contents.Office()
 		Furniture.shelf(at(0, -10, SOUTH), "Files"),
 		Furniture.shelf(at(10, 5, WEST), "Files"),
 		Furniture.debris(at(1, 1, 15)),
+		Furniture.duct(at(11, -9, WEST)),
 		resource(6.5, 3.05, -2.4),
 		resource(10, Furniture.SHELF_FREE_LEVEL, 5),
 		objective("Document", -8.4, 3.05, -2.4),
@@ -172,6 +177,7 @@ function Contents.Storage()
 		Furniture.crate(at(9, 8, -12), 2.4),
 		Furniture.crate(at(8.8, 4, 24, 3), 1.8),
 		Furniture.barrel(at(5.6, 9.4)),
+		Furniture.duct(at(-6.5, 11, NORTH)),
 		Furniture.barrel(at(-5.4, -9.4), Color3.fromRGB(96, 108, 110)),
 		resource(-10, Furniture.SHELF_FREE_LEVEL, -5),
 		resource(-10, Furniture.SHELF_FREE_LEVEL, 5),
@@ -194,6 +200,7 @@ function Contents.Archive()
 		Furniture.cabinet(at(9.9, 2, WEST)),
 		Furniture.desk(at(8, 7.5, NORTH), false),
 		Furniture.debris(at(-1, -4, 40)),
+		Furniture.duct(at(-7, 11, NORTH)),
 		resource(-6, Furniture.SHELF_FREE_LEVEL, -1),
 		resource(6, Furniture.SHELF_FREE_LEVEL, -7),
 		objective("Document", 7, 3.05, 7.4),
@@ -214,6 +221,7 @@ function Contents.SecurityRoom()
 		Furniture.lockers(at(-10, 1, EAST), 5),
 		Furniture.cabinet(at(9.8, 0, WEST)),
 		Furniture.crate(at(9, 8, 5), 2.4),
+		Furniture.duct(at(-6.5, 11, NORTH)),
 		objective("Console", 0, Furniture.BENCH_TOP, -7.6),
 		objective("Document", 3.4, Furniture.BENCH_TOP, -7.2),
 		resource(-4, Furniture.BENCH_TOP, -7.6),
@@ -236,6 +244,7 @@ function Contents.GeneratorRoom()
 		Furniture.cabinet(at(-9.8, 5, EAST)),
 		Furniture.puddle(at(-6, 3, 30), Color3.fromRGB(26, 28, 30)),
 		Furniture.crate(at(8.6, 9.2, 6), 2),
+		Furniture.duct(at(-11, 0, EAST)),
 		resource(8.6, 2, 9.2),
 		experiment(-7, 0),
 	}
@@ -253,6 +262,7 @@ function Contents.Infirmary()
 		Furniture.desk(at(15, 9, NORTH), true),
 		Furniture.chair(at(15, 6, SOUTH)),
 		Furniture.puddle(at(-5, 3, 10), Color3.fromRGB(58, 74, 60)),
+		Furniture.duct(at(-19, 11, NORTH)),
 		resource(5.5, Furniture.BENCH_TOP, 9.2),
 		resource(-21.9, Furniture.SHELF_FREE_LEVEL, 3.5),
 		resource(13.2, 3.05, 8.8),
@@ -286,6 +296,7 @@ function Contents.Laboratory()
 		Furniture.cabinet(at(21.8, 4, WEST)),
 		Furniture.chair(at(-13, -5.6, 20)),
 		Furniture.puddle(at(13, -2, 60), Furniture.Colors.Specimen),
+		Furniture.duct(at(19, 11, NORTH)),
 		objective("Sample", -6, Furniture.BENCH_TOP, 4.4),
 		objective("Sample", 9, Furniture.BENCH_TOP, -9),
 		objective("Document", 11.4, Furniture.BENCH_TOP, -9),
@@ -329,6 +340,7 @@ function Contents.Containment()
 		Furniture.puddle(at(-9, -14, 20), Furniture.Colors.Specimen),
 		Furniture.puddle(at(14, 9, 80), Furniture.Colors.Specimen),
 		Furniture.debris(at(-6, 14, 10)),
+		Furniture.duct(at(9, -23, SOUTH)),
 
 		objective("Sample", -4.5, 0.2, 4.5),
 		objective("Sample", 7, Furniture.BENCH_TOP, 21),
@@ -448,6 +460,48 @@ function Modules.buildFittings()
 		}),
 	})
 
+	-- Vazamento químico. O servidor ajusta a zona ao módulo e só a torna perigosa depois do aviso.
+	local function smoke(name, rate, size, speed)
+		return Kit.create("ParticleEmitter", {
+			Name = name,
+			Enabled = false,
+			Texture = "rbxasset://textures/particles/smoke_main.dds",
+			Color = roblox.ColorSequence.new(ACID),
+			LightInfluence = 0.6,
+			Rate = rate,
+			Lifetime = roblox.NumberRange.new(3, 5),
+			Speed = roblox.NumberRange.new(speed * 0.4, speed),
+			SpreadAngle = roblox.Vector2.new(180, 180),
+			Rotation = roblox.NumberRange.new(0, 360),
+			RotSpeed = roblox.NumberRange.new(-12, 12),
+			Size = roblox.NumberSequence.new({
+				roblox.NumberSequenceKeypoint.new(0, size * 0.4),
+				roblox.NumberSequenceKeypoint.new(1, size),
+			}),
+			Transparency = roblox.NumberSequence.new({
+				roblox.NumberSequenceKeypoint.new(0, 1),
+				roblox.NumberSequenceKeypoint.new(0.3, 0.55),
+				roblox.NumberSequenceKeypoint.new(1, 1),
+			}),
+		})
+	end
+	local leak = Kit.create("Model", { Name = "ChemicalLeak" }, {
+		Kit.detail("Zone", Vector3.new(22, 9, 22), CFrame.new(0, 4.5, 0), ACID, nil, {
+			Transparency = 1,
+			Tags = { "ContaminationZone" },
+			Attributes = { ContaminationPerSecond = 0 },
+		}),
+		-- A nuvem fica rente ao chão, onde se lê melhor até onde ela vai.
+		Kit.detail("Cloud", Vector3.new(20, 1.5, 20), CFrame.new(0, 0.8, 0), ACID, nil, { Transparency = 1, CastShadow = false }),
+		Furniture.puddle(at(1, 1, 25), ACID),
+		Furniture.puddle(at(-2.4, -2, 80), ACID),
+	})
+	smoke("Fog", 26, 8, 1.2).Parent = leak.Cloud
+	Kit.create("Attachment", { Name = "Source", CFrame = CFrame.new(0, 3, 0), Parent = leak.Cloud }, {
+		smoke("Hiss", 14, 3, 5),
+		Kit.create("PointLight", { Name = "Glow", Color = ACID, Range = 20, Brightness = 0.9, Enabled = false }),
+	})
+
 	-- Equipamentos que o servidor põe nos pontos de objetivo. A origem é a base do objeto, com a
 	-- frente em -Z.
 	local PALE, SCREEN = Color3.fromRGB(206, 198, 172), Color3.fromRGB(64, 140, 84)
@@ -499,6 +553,7 @@ function Modules.buildFittings()
 		),
 		seal,
 		contamination,
+		leak,
 	}
 	for _, fitting in fittings do
 		local origin = Kit.detail("Origin", Vector3.new(0.4, 0.4, 0.4), CFrame.identity, Kit.Colors.Ink, nil, { Transparency = 1 })

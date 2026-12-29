@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local CombatRules = require(ServerScriptService.Rules.CombatRules)
 local ExperimentAgent = require(ServerScriptService.AI.ExperimentAgent)
 local ExperimentService = require(ServerScriptService.Services.ExperimentService)
@@ -58,6 +59,10 @@ local function findHit(origin: Vector3, direction: Vector3, range: number): (Exp
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	local ignored = Sight.getCharacters()
 	table.insert(ignored, workspace.DynamicObjects)
+	-- A raiz da criatura é sólida, mas não é parede: quem decide o acerto é o corpo dela.
+	for _, agent in ExperimentService.getAgents() do
+		table.insert(ignored, agent.Model)
+	end
 	params.FilterDescendantsInstances = ignored
 	local wall = workspace:Raycast(origin, direction * range, params)
 	local reach = if wall then wall.Distance else range
@@ -100,7 +105,7 @@ local function fire(player: Player, aim: Vector3)
 	NoiseService.emit(origin, weapon.Noise)
 	Network.broadcast("ShotFired", player.UserId, itemId, origin + direction * distance, kind)
 	if agent and hit then
-		local multiplier = if hit.IsWeakSpot then weapon.WeakSpotMultiplier else 1
+		local multiplier = (if hit.IsWeakSpot then weapon.WeakSpotMultiplier else 1) * ClassStats.get(player, "WeaponPower")
 		local isDown = agent:takeHit({
 			Damage = weapon.Damage * multiplier,
 			StunSeconds = weapon.StunSeconds * multiplier,
@@ -131,7 +136,7 @@ local function reload(player: Player)
 	reloads[player] = {
 		Index = index,
 		ItemId = itemId,
-		Thread = task.delay(weapon.ReloadSeconds, function()
+		Thread = task.delay(weapon.ReloadSeconds * ClassStats.get(player, "ReloadTime"), function()
 			endReload(player)
 			-- A munição pode ter sido largada durante a recarga.
 			if InventoryService.take(player, weapon.Ammo) then

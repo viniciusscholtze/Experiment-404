@@ -9,6 +9,7 @@ local DoorService = require(ServerScriptService.Services.DoorService)
 local InventoryService = require(ServerScriptService.Services.InventoryService)
 local ItemSpawner = require(ServerScriptService.Services.ItemSpawner)
 local ObjectiveService = require(ServerScriptService.Services.ObjectiveService)
+local ExperimentConfig = require(ReplicatedStorage.Configurations.ExperimentConfig)
 local PowerService = require(ServerScriptService.Services.PowerService)
 local LayoutGenerator = require(ServerScriptService.Rules.LayoutGenerator)
 local MapGenerationService = require(ServerScriptService.Services.MapGenerationService)
@@ -112,6 +113,289 @@ local COMMANDS = {
 		return true
 	end,
 	-- Uma criatura no ponto dado, acordada, olhando para o ponto (lookX, lookZ) e parada ali.
+	-- Duas criaturas e dois agentes parados diante do ponto de medida de Performance.
+	ShowPair = function(player)
+		for index, x in { 46.4, 49.6 } do
+			local model = game:GetService("ServerStorage").Experiments.Observer:Clone()
+			model.PrimaryPart.Anchored = true
+			local position = Vector3.new(x, 3.6, 40 - 6 * index)
+			model:PivotTo(CFrame.lookAt(position, Vector3.new(48, 3.6, 46)))
+			model:SetAttribute("Pose", "Chasing")
+			model:SetAttribute("PoseAt", workspace:GetServerTimeNow())
+			model.Name = "PairSample"
+			model.Parent = workspace.ActiveMission
+		end
+		player.Character.Archivable = true
+		for index, x in { 44.6, 51.4 } do
+			local copy = player.Character:Clone()
+			copy.Name = "PairSample"
+			for _, child in copy:GetChildren() do
+				if child:IsA("BaseScript") or child.Name == "HeldItem" then
+					child:Destroy()
+				end
+			end
+			require(ServerScriptService.Services.UniformService).dress(copy, index + 1)
+			copy.PrimaryPart.Anchored = true
+			copy:PivotTo(CFrame.new(x, player.Character:GetPivot().Position.Y, 36))
+			copy.Parent = workspace.ActiveMission
+		end
+		return true
+	end,
+	ClearPair = function()
+		for _, child in workspace.ActiveMission:GetChildren() do
+			if child.Name == "PairSample" then
+				child:Destroy()
+			end
+		end
+		return true
+	end,
+	-- O uniforme que o servidor pôs neste jogador, e o que sobrou do avatar.
+	GetUniform = function(player)
+		local character = player.Character
+		local uniform = character:FindFirstChild("Uniform")
+		local pieces, clothes, loose = 0, 0, 0
+		for _, part in uniform:GetChildren() do
+			pieces += 1
+			local weld = part:FindFirstChildOfClass("Weld")
+			local body = weld and weld.Part0
+			if not (body and body:IsDescendantOf(character)) or (part.Position - body.Position).Magnitude > 2.5 or part.CanCollide then
+				loose += 1
+			end
+		end
+		for _, child in character:GetChildren() do
+			clothes += if child:IsA("Clothing") or child:IsA("ShirtGraphic") then 1 else 0
+		end
+		local text = ""
+		for _, descendant in uniform:GetDescendants() do
+			if descendant:IsA("TextLabel") then
+				text ..= descendant.Text .. " "
+			end
+		end
+		return { Pieces = pieces, Clothes = clothes, Loose = loose, Text = text }
+	end,
+	-- Agentes parados, com outros números e tamanhos.
+	-- first: quantos; second: de quantos em quantos studs, no corredor.
+	SpawnAgents = function(player, count, spacing)
+		local UniformService = require(ServerScriptService.Services.UniformService)
+		local character = player.Character
+		character.Archivable = true
+		for index = 1, count do
+			-- O primeiro usa o corpo padrão do Roblox; os outros, o de quem testa.
+			local copy = if index == 1
+				then game:GetService("Players"):CreateHumanoidModelFromDescription(Instance.new("HumanoidDescription"), Enum.HumanoidRigType.R15)
+				else character:Clone()
+			copy.Name = `Agent{index}`
+			for _, child in copy:GetChildren() do
+				if child:IsA("BaseScript") or child.Name == "HeldItem" then
+					child:Destroy()
+				end
+			end
+			-- De três em três, em tamanhos diferentes.
+			copy:ScaleTo(if count == 3 then ({ 1, 0.8, 1.2 })[index] else 1)
+			UniformService.dress(copy, index + 1)
+			local root = copy.PrimaryPart
+			root.Anchored = true
+			local height = copy:FindFirstChildOfClass("Humanoid").HipHeight + root.Size.Y / 2
+			copy:PivotTo(CFrame.lookAt(Vector3.new(48 + (index - (count + 1) / 2) * spacing, height, 38), Vector3.new(48, height, 60)))
+			copy.Parent = workspace.ActiveMission
+		end
+		return true
+	end,
+	TurnAgents = function(_, degrees)
+		for _, child in workspace.ActiveMission:GetChildren() do
+			if string.match(child.Name, "^Agent%d") then
+				child:PivotTo(CFrame.new(child:GetPivot().Position) * CFrame.Angles(0, math.rad(degrees), 0))
+			end
+		end
+		return true
+	end,
+	ClearAgents = function()
+		for _, child in workspace.ActiveMission:GetChildren() do
+			if string.match(child.Name, "^Agent%d") then
+				child:Destroy()
+			end
+		end
+		return true
+	end,
+	-- Abre (1) ou fecha (0) todas as portas do mapa e mede as folhas em relação à própria porta, e não ao que
+	-- elas anotaram. Retorna as que ficaram fora do lugar.
+	MoveAllDoors = function(_, isOpen)
+		local wrong, count = {}, 0
+		for _, door in CollectionService:GetTagged("Door") do
+			if door:IsDescendantOf(workspace) then
+				DoorService.setOpen(door, isOpen == 1)
+			end
+		end
+		task.wait(1.2)
+		for _, door in CollectionService:GetTagged("Door") do
+			for _, leaf in if door:IsDescendantOf(workspace) then door:GetChildren() else {} do
+				if leaf.Name == "Leaf" then
+					count += 1
+					local slide = leaf:GetAttribute("SlideOffset")
+					local expected = door:GetPivot() * (slide * (if isOpen == 1 then 1.5 else 0.5) + Vector3.new(0, 4, 0))
+					local apart = (leaf.PrimaryPart.Position - expected).Magnitude
+					if apart > 0.1 then
+						table.insert(wrong, `{door:GetAttribute("Label")} a {math.round(apart)} studs`)
+					end
+				end
+			end
+		end
+		return { Count = count, Wrong = table.concat(wrong, ", ") }
+	end,
+	-- Abre uma porta como o servidor faria.
+	OpenDoorAt = function(_, x, z)
+		for _, door in CollectionService:GetTagged("Door") do
+			if door:IsDescendantOf(workspace) and (door:GetPivot().Position - Vector3.new(x, 0, z)).Magnitude < 1 then
+				DoorService.setOpen(door, true)
+				task.wait(1)
+				return true
+			end
+		end
+		error("porta não encontrada")
+	end,
+	-- Faz a criatura vigiar onde está, virada para onde foi posta, como ao chegar a um ponto de patrulha.
+	StartWatching = function(_, seconds)
+		local agent = require(ServerScriptService.Services.ExperimentService).getAgents()[1]
+		agent.HoldUntil = 0
+		agent._patrolPoint = agent.Model.PrimaryPart.Position
+		local watch = ExperimentConfig.Experiments.Observer.WatchSeconds
+		watch[1], watch[2] = seconds, seconds
+		task.wait(0.5)
+		watch[1], watch[2] = 2, 5
+		return true
+	end,
+	-- Um Rastejante no ponto dado, parado à escuta até o teste soltá-lo.
+	SpawnCrawler = function(_, x, z)
+		local ExperimentService = require(ServerScriptService.Services.ExperimentService)
+		ExperimentService.clear()
+		require(ServerScriptService.Services.NoiseService).clear()
+		local agent = ExperimentService.spawn("Crawler", Vector3.new(x, 0, z))
+		agent.Memory.WakeAt = 0
+		agent.Memory.State = "Patrolling"
+		agent.HoldUntil = math.huge
+		return true
+	end,
+	GetCrawler = function()
+		local ExperimentService = require(ServerScriptService.Services.ExperimentService)
+		for _, agent in ExperimentService.getAgents() do
+			if agent.Model.Name == "Crawler" then
+				local position = agent.Model.PrimaryPart.Position
+				return {
+					State = agent.Memory.State,
+					Pose = agent.Model:GetAttribute("Pose"),
+					X = position.X,
+					Y = position.Y,
+					Z = position.Z,
+					Speed = agent.Model.Humanoid.WalkSpeed,
+					Health = agent.Health,
+					History = agent.Model:GetAttribute("History"),
+				}
+			end
+		end
+		return nil
+	end,
+	ClearCreatures = function()
+		require(ServerScriptService.Services.ExperimentService).clear()
+		return true
+	end,
+	RecallCrawler = function()
+		require(ServerScriptService.Services.ExperimentService).recall("Crawler")
+		return true
+	end,
+	-- Os dutos do mapa: posição da boca e direção para dentro da sala.
+	GetDucts = function()
+		local ducts = {}
+		for _, duct in CollectionService:GetTagged("Duct") do
+			if duct:IsDescendantOf(workspace) then
+				table.insert(ducts, duct.CFrame)
+			end
+		end
+		return ducts
+	end,
+	ShowCrawlerPose = function(_, pose, index)
+		local model = game:GetService("ServerStorage").Experiments.Crawler:Clone()
+		local x, z = if index % 2 == 1 then 45.4 else 50.6, 40 - 7 * math.floor((index - 1) / 2)
+		model.PrimaryPart.Anchored = true
+		model:PivotTo(CFrame.lookAt(Vector3.new(x, 1.6, z), Vector3.new(if index <= 2 then 48 else x, 1.6, 50)))
+		model:SetAttribute("Pose", pose)
+		model:SetAttribute("State", if pose == "Rising" then "Stunned" elseif pose == "Dazzled" then "Chasing" else pose)
+		model:SetAttribute("PoseAt", workspace:GetServerTimeNow())
+		model.Name = "Crawler"
+		model:SetAttribute("Sample", true)
+		model.Parent = workspace.ActiveMission
+		return true
+	end,
+	ClearCrawlerPoses = function()
+		for _, child in workspace.ActiveMission:GetChildren() do
+			if child:GetAttribute("Sample") then
+				child:Destroy()
+			end
+		end
+		return true
+	end,
+	-- Faz sair do duto mais próximo do ponto.
+	EmergeAt = function(_, x, z)
+		local ExperimentService = require(ServerScriptService.Services.ExperimentService)
+		ExperimentService.clear()
+		local best
+		for _, duct in CollectionService:GetTagged("Duct") do
+			if duct:IsDescendantOf(workspace) and (not best or (duct.Position - Vector3.new(x, 0, z)).Magnitude < (best.Position - Vector3.new(x, 0, z)).Magnitude) then
+				best = duct
+			end
+		end
+		local agent = ExperimentService.spawnFromDuct("Crawler", best.CFrame)
+		agent.HoldUntil = math.huge
+		return best.CFrame
+	end,
+	-- Retorna "" ou o motivo de não ter começado.
+	StartEvent = function(_, kind)
+		return require(ServerScriptService.Services.EventService).start(kind, true) or ""
+	end,
+	SkipEventPhase = function()
+		require(ServerScriptService.Services.EventService).skipPhase()
+		return true
+	end,
+	StopEvents = function()
+		require(ServerScriptService.Services.EventService).stopAll()
+		return true
+	end,
+	-- Recomeça a contagem de acontecimentos, como em uma missão nova.
+	ResetEvents = function()
+		require(ServerScriptService.Services.EventService).reset()
+		return true
+	end,
+	SetEventsEnabled = function(_, isOn)
+		ServerScriptService:SetAttribute("StudioEvents", isOn == 1)
+		return true
+	end,
+	SetPhase = function(_, phase)
+		ReplicatedStorage.SessionState:SetAttribute("MissionPhase", phase)
+		return true
+	end,
+	GetModuleAt = function(_, x, z)
+		local entry = require(ServerScriptService.Services.MapIndex).getAt(Vector3.new(x, 0, z))
+		return if entry then entry.Name else nil
+	end,
+	IsPoweredAt = function(_, x, z)
+		return PowerService.isPoweredAt(Vector3.new(x, 0, z))
+	end,
+	-- Dos lugares essenciais, a quais não se chega a pé a partir deste jogador.
+	GetCutOff = function(player)
+		local MapIndex = require(ServerScriptService.Services.MapIndex)
+		local cutOff = {}
+		for _, entry in MapIndex.getAll() do
+			if table.find({ "Extraction", "GeneratorRoom", "SecurityRoom", "Containment", "Entrance" }, entry.Name) then
+				local point = entry.Model:FindFirstChild("ExperimentPoint", true)
+				local goal = if point then point.Position else entry.Model:GetPivot().Position + Vector3.new(0, 1, 0)
+				local path = PathfindingService:CreatePath(NavigationAgent)
+				path:ComputeAsync(player.Character.HumanoidRootPart.Position, goal)
+				if path.Status ~= Enum.PathStatus.Success then
+					table.insert(cutOff, entry.Name)
+				end
+			end
+		end
+		return table.concat(cutOff, ", ")
+	end,
 	SpawnObserver = function(_, x, z)
 		local ExperimentService = require(ServerScriptService.Services.ExperimentService)
 		ExperimentService.clear()
@@ -147,6 +431,37 @@ local COMMANDS = {
 		local toPlayer = ((player.Character.HumanoidRootPart.Position - root.Position) * Vector3.new(1, 0, 1)).Unit
 		local eyeAhead = ((eye.Position - root.Position) * Vector3.new(1, 0, 1)).Unit
 		return { Look = root.CFrame.LookVector:Dot(toPlayer), Eye = eyeAhead:Dot(toPlayer) }
+	end,
+	-- De onde o servidor faz sair os disparos deste jogador.
+	GetEye = function(player)
+		local eye = CharacterService.getEyePosition(player)
+		return { X = eye.X, Y = eye.Y, Z = eye.Z }
+	end,
+	-- Onde o servidor calcula que o olho está: é o que os disparos acertam.
+	GetObserverEye = function()
+		local agent = require(ServerScriptService.Services.ExperimentService).getAgents()[1]
+		local eye = agent:getBody().WeakSpot
+		return { X = eye.X, Y = eye.Y, Z = eye.Z }
+	end,
+	-- Uma criatura parada em uma postura, só para olhar; index escolhe o lugar no corredor.
+	ShowPose = function(_, pose, index)
+		local model = game:GetService("ServerStorage").Experiments.Observer:Clone()
+		local x, z = if index % 2 == 1 then 45.6 else 50.4, 36 - 7 * math.floor((index - 1) / 2)
+		model.PrimaryPart.Anchored = true
+		model:PivotTo(CFrame.lookAt(Vector3.new(x, 3.6, z), Vector3.new(48, 3.6, 46)))
+		model:SetAttribute("Pose", pose)
+		model:SetAttribute("PoseAt", workspace:GetServerTimeNow())
+		model.Name = "PoseSample"
+		model.Parent = workspace.ActiveMission
+		return true
+	end,
+	ClearPoses = function()
+		for _, child in workspace.ActiveMission:GetChildren() do
+			if child.Name == "PoseSample" then
+				child:Destroy()
+			end
+		end
+		return true
 	end,
 	GetObserver = function()
 		local ExperimentService = require(ServerScriptService.Services.ExperimentService)
@@ -322,6 +637,15 @@ local COMMANDS = {
 			DoorService.setOpen(door, true)
 		end
 		task.wait(3)
+		-- Marcada como aberta não basta: as folhas precisam ter saído da passagem.
+		for _, door in CollectionService:GetTagged("Door") do
+			for _, leaf in if door:IsDescendantOf(workspace) and door:GetAttribute("Open") then door:GetChildren() else {} do
+				local closed = leaf:GetAttribute("ClosedPivot")
+				if leaf.Name == "Leaf" and (not closed or (leaf:GetPivot().Position - closed.Position).Magnitude < 1) then
+					error(`{door:GetAttribute("Label")}: aberta com as folhas fechadas`)
+				end
+			end
+		end
 		return true
 	end,
 	-- Salas a que não se chega a pé, com as portas abertas.
@@ -410,6 +734,34 @@ local COMMANDS = {
 			WalkSpeed = if character then character.Humanoid.WalkSpeed else 0,
 			HasTarget = character ~= nil and character:FindFirstChild("ReviveTarget") ~= nil,
 		}
+	end,
+	-- Etapa 11. Os serviços são pedidos aqui dentro, para as outras variantes não dependerem deles.
+	SetClass = function(player, text)
+		return require(ServerScriptService.Services.StudioCommands).setClass(player, `/classe {text}`)
+	end,
+	Grant = function(player, text)
+		return require(ServerScriptService.Services.StudioCommands).grant(player, text)
+	end,
+	-- Como sair e entrar de novo: grava, esquece e lê outra vez.
+	ReloadProfile = function(player)
+		local ProfileService = require(ServerScriptService.Services.ProfileService)
+		ProfileService.unload(player)
+		assert(ProfileService.get(player) == nil, "o progresso não foi esquecido")
+		ProfileService.load(player)
+		return ProfileService.get(player)
+	end,
+	-- Durante um segundo e meio, algum passo chega a quem está a esta distância, acima do jogador?
+	HearsSteps = function(player, distance)
+		local NoiseService = require(ServerScriptService.Services.NoiseService)
+		NoiseService.clear()
+		local endsAt = os.clock() + 1.5
+		while os.clock() < endsAt do
+			if #NoiseService.hear(player.Character.HumanoidRootPart.Position + Vector3.new(0, distance, 0)) > 0 then
+				return true
+			end
+			task.wait()
+		end
+		return false
 	end,
 	Damage = CharacterService.damage,
 	Heal = CharacterService.heal,

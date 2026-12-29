@@ -9,6 +9,8 @@ local Modules = require("./map/Modules")
 
 local OUTPUTS = {
 	["assets/Items.rbxm"] = require("./map/Items"),
+	["assets/Hands.rbxm"] = require("./map/Hands"),
+	["assets/Crawler.rbxm"] = require("./map/Crawler"),
 	["assets/Lobby.rbxm"] = require("./map/Base"),
 	["assets/Experiments.rbxm"] = require("./map/Experiments"),
 	["assets/TestGround.rbxm"] = require("./map/TestGround"),

@@ -324,6 +324,46 @@ function Furniture.vent(origin)
 	return build("Vent", origin, pieces)
 end
 
+-- Boca de duto rente ao chão, por onde o Rastejante passa. origin fica na face da parede, com o -Z para
+-- dentro da sala; a peça Mouth, com a tag Duct, marca o lugar para o servidor. A grade é solta: o
+-- CreatureController a sacode e a derruba.
+function Furniture.duct(origin)
+	local width, height = 3.4, 2.5
+	local model = build("Duct", origin, {
+		{ V(width, height, 0.08), V(0, height / 2 + 0.1, -0.02), Color3.fromRGB(6, 8, 8), Material = Material.SmoothPlastic },
+		{ V(width + 0.5, 0.25, 0.25), V(0, height + 0.2, -0.1), DARK, Material = Material.Metal },
+		{ V(0.25, height + 0.1, 0.25), V(-width / 2 - 0.12, height / 2 + 0.05, -0.1), DARK, Material = Material.Metal },
+		{ V(0.25, height + 0.1, 0.25), V(width / 2 + 0.12, height / 2 + 0.05, -0.1), DARK, Material = Material.Metal },
+	})
+	local bars = {}
+	for index = 0, 5 do
+		table.insert(bars, { V(width - 0.1, 0.16, 0.1), V(0, 0.3 + index * (height - 0.35) / 5, -0.16), STEEL, Material = Material.CorrodedMetal })
+	end
+	for _, x in { -width / 2 + 0.1, width / 2 - 0.1 } do
+		table.insert(bars, { V(0.16, height, 0.12), V(x, height / 2 + 0.08, -0.18), STEEL, Material = Material.CorrodedMetal })
+	end
+	build("Grate", origin, bars).Parent = model
+	local mouth = Kit.point("Duct", origin, {})
+	Kit.create("ParticleEmitter", {
+		Name = "Dust",
+		Enabled = false,
+		Texture = "rbxasset://textures/particles/smoke_main.dds",
+		Color = roblox.ColorSequence.new(Color3.fromRGB(132, 126, 114)),
+		LightInfluence = 1,
+		EmissionDirection = Enum.NormalId.Front,
+		Lifetime = roblox.NumberRange.new(0.8, 1.5),
+		Speed = roblox.NumberRange.new(1.5, 4),
+		SpreadAngle = roblox.Vector2.new(50, 50),
+		Drag = 2,
+		Rotation = roblox.NumberRange.new(0, 360),
+		Size = roblox.NumberSequence.new({ roblox.NumberSequenceKeypoint.new(0, 0.5), roblox.NumberSequenceKeypoint.new(1, 2.4) }),
+		Transparency = roblox.NumberSequence.new({ roblox.NumberSequenceKeypoint.new(0, 0.5), roblox.NumberSequenceKeypoint.new(1, 1) }),
+		Parent = mouth,
+	})
+	mouth.Parent = model
+	return model
+end
+
 function Furniture.debris(origin)
 	return build("Debris", origin, {
 		{ V(1.4, 0.15, 1), V(0, 0.08, 0), PALE, Material = Material.Plaster, Turn = 20 },

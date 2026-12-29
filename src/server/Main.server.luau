@@ -15,12 +15,17 @@ local SessionService = require(Services.SessionService)
 Lifecycle.run({
 	{ Name = "Network", Module = require(Core.Network) },
 	{ Name = "SessionService", Module = SessionService },
+	{ Name = "ProfileService", Module = require(Services.ProfileService) },
 	{ Name = "AmbienceService", Module = require(Services.AmbienceService) },
+	{ Name = "MapIndex", Module = require(Services.MapIndex) },
 	{ Name = "CharacterService", Module = require(Services.CharacterService) },
+	-- Antes de o SpawnService criar o primeiro personagem.
+	{ Name = "UniformService", Module = require(Services.UniformService) },
 	{ Name = "HazardService", Module = require(Services.HazardService) },
 	{ Name = "InteractionService", Module = require(Services.InteractionService) },
 	{ Name = "ButtonService", Module = require(Services.ButtonService) },
 	{ Name = "DoorService", Module = require(Services.DoorService) },
+	{ Name = "ClassService", Module = require(Services.ClassService) },
 	{ Name = "InventoryService", Module = require(Services.InventoryService) },
 	{ Name = "HeldItemService", Module = require(Services.HeldItemService) },
 	{ Name = "PickupService", Module = require(Services.PickupService) },
@@ -32,6 +37,10 @@ Lifecycle.run({
 	{ Name = "ObjectiveService", Module = require(Services.ObjectiveService) },
 	{ Name = "ConsoleService", Module = require(Services.ConsoleService) },
 	{ Name = "ExtractionService", Module = require(Services.ExtractionService) },
+	{ Name = "EventService", Module = require(Services.EventService) },
+	{ Name = "AbilityService", Module = require(Services.AbilityService) },
+	{ Name = "EconomyService", Module = require(Services.EconomyService) },
+	{ Name = "StudioCommands", Module = require(Services.StudioCommands) },
 	{ Name = "MissionTeleport", Module = require(Services.MissionTeleport) },
 	{ Name = "PartyService", Module = require(Services.PartyService) },
 	-- Por último: começa a partida ou abre a base.

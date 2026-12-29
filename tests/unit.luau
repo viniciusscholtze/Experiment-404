@@ -37,6 +37,10 @@ local CombatRules = load("src/server/Rules/CombatRules.luau")
 local EquipmentConfig = load("src/shared/Configurations/EquipmentConfig.luau")
 local NoiseConfig = load("src/shared/Configurations/NoiseConfig.luau")
 local WeaponConfig = load("src/shared/Configurations/WeaponConfig.luau")
+local AgentConfig = load("src/shared/Configurations/AgentConfig.luau")
+local AgentNumbers = load("src/server/Rules/AgentNumbers.luau")
+local AgentPose = load("src/shared/Modules/AgentPose.luau")
+local GripConfig = load("src/shared/Configurations/GripConfig.luau")
 
 local LifeConfig = load("src/shared/Configurations/LifeConfig.luau")
 local LifeRules = load("src/server/Rules/LifeRules.luau")
@@ -671,7 +675,7 @@ do
 		equal(Perception.isInFieldOfView(0, -1, 0, 10, 120), false)
 		equal(Perception.isInFieldOfView(0, -1, 0, 0, 120), true)
 		equal(Perception.getProximityFactor(5, 70), 1)
-		equal(Perception.getProximityFactor(70, 70), 0.5)
+		equal(Perception.getProximityFactor(70, 70), 0.65)
 	end)
 
 	test("Observador: dorme no começo, a menos que algo o acorde", function()
@@ -942,9 +946,9 @@ do
 	local Vector3 = require("@lune/roblox").Vector3
 	-- Uma criatura em (0, 0, -20), de frente para quem dispara da origem.
 	local BODY = {
-		Feet = Vector3.new(0, 0, -20),
-		Height = 7.4,
-		Radius = 1.2,
+		Capsules = {
+			{ A = Vector3.new(0, 1.2, -20), B = Vector3.new(0, 6.2, -20), Radius = 1.2 },
+		},
 		WeakSpot = Vector3.new(0, 6.75, -19),
 		WeakRadius = 0.7,
 	}
@@ -974,7 +978,7 @@ do
 	test("disparo: acerta o corpo na distância certa, e o olho quando mira nele", function()
 		local hit = CombatRules.trace(EYE, Vector3.new(0, 0, -1), 100, BODY)
 		equal(hit.IsWeakSpot, false)
-		near(hit.Distance, 20 - BODY.Radius)
+		assert(math.abs(hit.Distance - 18.8) < 0.01, `a {hit.Distance}`)
 		equal(CombatRules.trace(EYE, aim(BODY.WeakSpot), 100, BODY).IsWeakSpot, true)
 		-- Pés, topo e de lado.
 		assert(CombatRules.trace(EYE, aim(Vector3.new(0, 0.3, -20)), 100, BODY), "errou os pés")
@@ -993,6 +997,24 @@ do
 		local hit = CombatRules.trace(behind, Vector3.new(0, 0, 1), 100, BODY)
 		assert(hit, "errou o corpo")
 		equal(hit.IsWeakSpot, false)
+	end)
+
+	test("disparo: entre as partes do corpo não há acerto; de duas no caminho, vale a primeira", function()
+		local legs = {
+			Capsules = {
+				{ A = Vector3.new(-1, 0, -20), B = Vector3.new(-1, 3, -20), Radius = 0.4 },
+				{ A = Vector3.new(1, 0, -20), B = Vector3.new(1, 3, -20), Radius = 0.4 },
+				{ A = Vector3.new(1, 0, -10), B = Vector3.new(1, 3, -10), Radius = 0.4 },
+			},
+			WeakSpot = Vector3.new(0, 7, -20),
+			WeakRadius = 0.5,
+		}
+		local ahead = Vector3.new(0, 0, -1)
+		equal(CombatRules.trace(Vector3.new(0, 2, 0), ahead, 100, legs), nil)
+		assert(math.abs(CombatRules.trace(Vector3.new(1, 2, 0), ahead, 100, legs).Distance - 9.6) < 0.01)
+		assert(math.abs(CombatRules.trace(Vector3.new(-1, 2, 0), ahead, 100, legs).Distance - 19.6) < 0.01)
+		-- Encostado no corpo, o disparo acerta na hora.
+		equal(CombatRules.trace(Vector3.new(1, 2, -10), ahead, 100, legs).Distance, 0)
 	end)
 
 	test("disparo: o desvio nunca passa do limite, em nenhuma direção", function()
@@ -1133,6 +1155,58 @@ end)
 test("as recompensas são inteiros positivos", function()
 	for name, amount in EconomyConfig.Rewards do
 		assert(amount > 0 and amount % 1 == 0, name)
+	end
+end)
+
+test("cada agente tem um número só, o menor livre, e quem volta recupera o seu", function()
+	local numbers = AgentNumbers.new()
+	equal(AgentNumbers.take(numbers, 10), 1)
+	equal(AgentNumbers.take(numbers, 20), 2)
+	equal(AgentNumbers.take(numbers, 30), 3)
+	equal(AgentNumbers.take(numbers, 20), 2)
+	AgentNumbers.release(numbers, 20)
+	equal(AgentNumbers.take(numbers, 20), 2)
+	AgentNumbers.release(numbers, 10)
+	equal(AgentNumbers.take(numbers, 40), 1)
+	-- O número 1 já é de outra pessoa.
+	equal(AgentNumbers.take(numbers, 10), 4)
+end)
+
+test("há uma cor para cada agente de uma missão, e nenhuma se parece com outra", function()
+	assert(#AgentConfig.Colors >= GameConfig.MaxPlayersPerMission, "faltam cores")
+	for first = 1, #AgentConfig.Colors do
+		for second = first + 1, #AgentConfig.Colors do
+			local a, b = AgentConfig.getColor(first), AgentConfig.getColor(second)
+			local apart = math.sqrt((a.R - b.R) ^ 2 + (a.G - b.G) ^ 2 + (a.B - b.B) ^ 2)
+			assert(apart > 0.35, `cores {first} e {second}: {apart}`)
+		end
+	end
+	equal(AgentConfig.getColor(#AgentConfig.Colors + 1), AgentConfig.getColor(1))
+end)
+
+test("as posturas dos agentes movem todas as juntas e mantêm o quadril acima do chão", function()
+	for _, name in { "Crawling", "Helped", "Helping", "Rising" } do
+		for step = 0, 20 do
+			local pose = AgentPose.get(name, { Phase = step / 10, Moving = 1, Clock = step / 7, HipHeight = 2 })
+			for joint in AgentPose.Parts do
+				assert(pose[joint], `{name}: falta {joint}`)
+			end
+			-- A raiz desce do quadril de pé, a 2 studs do chão.
+			local height = 2 + pose.Root.Position.Y
+			assert(height > 0.4 and height < 1.6, `{name}: quadril a {height}`)
+		end
+	end
+	throws(function()
+		AgentPose.get("Voando", { Phase = 0, Moving = 0, Clock = 0, HipHeight = 2 })
+	end, "postura desconhecida")
+end)
+
+test("todo item tem onde ser segurado", function()
+	for itemId in ItemConfig do
+		assert(GripConfig[itemId], itemId)
+	end
+	for itemId in GripConfig do
+		assert(ItemConfig[itemId], `{itemId} não existe`)
 	end
 end)
 

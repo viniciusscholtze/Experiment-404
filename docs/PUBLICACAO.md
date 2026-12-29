@@ -14,7 +14,10 @@ Para testar o teletransporte entre a base e as missões, que só funciona fora d
 2. Em **Arquivo > Configurações da experiência**:
    - **Permissões:** deixe como **Privado**.
    - **Lugares > Experiment 404 > Número máximo de jogadores:** defina **12**. A base comporta vários grupos; o limite de 6 por missão é aplicado pelo código.
+   - **Avatar > Tipo de avatar:** deixe em **R15**. O uniforme, o rastejar e o socorro dependem das juntas dele.
 3. Salve.
+
+A descrição do jogo precisa citar o autor do corpo do Observador, como a licença exige. A linha pronta está em [CREDITOS.md](../CREDITOS.md).
 
 ## O que conferir no jogo publicado
 
@@ -24,9 +27,13 @@ Para testar o teletransporte entre a base e as missões, que só funciona fora d
 | Fim da missão | Todos voltam para um servidor público da base |
 | Alguém não consegue viajar | O grupo continua na base e pode tentar de novo |
 | Convidar amigos | A janela de convite do Roblox abre |
+| Desbloquear uma classe, sair do jogo e entrar de novo | A classe e os créditos continuam lá |
+| Terminar uma missão e voltar à base | O Terminal do agente mostra o que foi ganho, uma vez só |
+
+O progresso é salvo pelo próprio Roblox, sem nada a configurar. Se aparecer o aviso `Não foi possível ler seu progresso`, o que for ganho naquela sessão não é gravado, e o progresso antigo continua intacto.
 
 Na primeira missão publicada, abra o **Console do desenvolvedor** (F9), aba do servidor. Se aparecer `a missão escolhida pelo grupo não foi encontrada`, a missão começou com valores sorteados em vez dos escolhidos: me mande o texto.
 
 ## Antes de abrir para o público
 
-Ainda não. Faltam criaturas, salvamento e o questionário de maturidade, previstos nas etapas seguintes.
+Ainda não. Faltam a loja, as opções e o questionário de maturidade, previstos nas etapas seguintes.

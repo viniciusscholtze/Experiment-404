@@ -82,6 +82,7 @@ local function run(everyone)
 		waitForMission(everyone)
 		task.wait(1)
 		assert(InventoryService.find(first, "Flashlight"), "sem lanterna")
+		assert(first:GetAttribute("AgentNumber") ~= second:GetAttribute("AgentNumber"), "dois agentes com o mesmo número")
 		assert(not InventoryService.find(first, KIT) and not InventoryService.find(second, KIT), "kit sobrando")
 	end)
 
@@ -114,11 +115,22 @@ local function run(everyone)
 		assert(getState(second) == "Downed", "reviveu sem kit")
 		InventoryService.give(first, KIT)
 		local startedAt = os.clock()
+		-- Durante o socorro, os clientes sabem quem ajuda e quem é ajudado, para mostrar as posturas.
+		local wereSeen = false
+		task.spawn(function()
+			wereSeen = waitUntil(function()
+				return first:GetAttribute("IsHelping") == true and second:GetAttribute("IsBeingHelped") == true
+			end, 5)
+		end)
 		ask({ first }, "revive", second.Name)
 		assert(waitUntil(function()
 			return getState(second) == "Alive"
 		end, 3), "não reviveu")
 		assert(os.clock() - startedAt > 4, "rápido demais")
+		assert(wereSeen, "o socorro não foi anunciado")
+		assert(waitUntil(function()
+			return not first:GetAttribute("IsHelping") and not second:GetAttribute("IsBeingHelped")
+		end, 3), "o socorro continua anunciado")
 		assert(not InventoryService.find(first, KIT), "o kit não foi gasto")
 		assert(second.Character.Humanoid.Health == LifeConfig.ReviveHealth, "vida errada")
 		-- Logo depois de se levantar, nada o fere; em seguida, sim.

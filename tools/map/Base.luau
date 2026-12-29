@@ -68,6 +68,21 @@ local function terminal(cframe)
 	})
 end
 
+-- Terminal do agente: uma tela em pé, para não ser confundida com a mesa de missões.
+local function agentTerminal(cframe)
+	return Kit.create("Model", {
+		Name = "AgentTerminal",
+		Tags = { "Interactable" },
+		Attributes = { InteractionType = "AgentTerminal", Label = "Terminal do agente" },
+	}, {
+		Kit.part("Base", Vector3.new(2.6, 0.3, 1.6), cframe * CFrame.new(0, 0.15, 0), DARK, Material.Metal),
+		Kit.part("Column", Vector3.new(0.5, 3, 0.5), cframe * CFrame.new(0, 1.8, 0), Kit.Colors.Frame, Material.Metal),
+		Kit.part("Case", Vector3.new(3, 3.4, 0.4), cframe * CFrame.new(0, 4.6, 0), DARK, Material.Metal),
+		Kit.detail("Screen", Vector3.new(2.6, 3, 0.08), cframe * CFrame.new(0, 4.6, -0.24), Color3.fromRGB(92, 78, 40), Material.Neon),
+		Kit.promptAnchor(cframe * CFrame.new(0, 4.6, -0.6)),
+	})
+end
+
 local function bench(cframe)
 	return Kit.create("Model", { Name = "Bench" }, {
 		Kit.part("Seat", Vector3.new(7, 0.4, 2), cframe * CFrame.new(0, 1.7, 0), DARK, Material.Fabric),
@@ -130,6 +145,7 @@ return function()
 		Kit.sign(at(-34.9, -12, WEST, 9.6), 6, 0.9, "PREPARAÇÃO", WHITE, DARK),
 		Kit.sign(at(34.9, -12, EAST, 9.6), 6, 0.9, "TREINAMENTO", WHITE, DARK),
 		terminal(at(0, -6, SOUTH)),
+		agentTerminal(at(-8, -6, SOUTH)),
 		-- Recepção.
 		Furniture.bench(at(-24, 12, EAST), 12, false),
 		Furniture.desk(at(-31, 12, EAST), true),
@@ -167,6 +183,7 @@ return function()
 		bench(at(0, 8, EAST)),
 		Furniture.bench(at(0, -21, SOUTH), 14, false),
 		Furniture.shelf(at(-10, -12, EAST), "Boxes"),
+		agentTerminal(at(0, -4, SOUTH)),
 		Furniture.crate(at(8.6, 20.6, 8), 2.8),
 		Furniture.crate(at(5.2, 21, -10), 2),
 		Kit.sign(at(0, 22.9, SOUTH, 8), 8, 1.2, "CONFIRA O EQUIPAMENTO", WHITE, DARK),

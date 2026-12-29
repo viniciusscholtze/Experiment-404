@@ -15,8 +15,10 @@ local ROOTS = {
 		Configurations = "src/shared/Configurations",
 	},
 	ServerScriptService = {
+		Abilities = "src/server/Abilities",
 		AI = "src/server/AI",
 		Core = "src/server/Core",
+		Events = "src/server/Events",
 		Rules = "src/server/Rules",
 		Services = "src/server/Services",
 	},

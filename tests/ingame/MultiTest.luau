@@ -70,6 +70,17 @@ local function run(everyone)
 		for index, isRight in ask(everyone, "openDoor", "Sala de treino 1") do
 			assert(isRight == "true", `{everyone[index].Name} não vê a porta aberta`)
 		end
+		-- Passado um instante, o colega pode fechá-la.
+		task.wait(1)
+		for _, door in game:GetService("CollectionService"):GetTagged("Door") do
+			if door:GetAttribute("Label") == "Sala de treino 1" and door:IsDescendantOf(workspace) then
+				assert(door:GetAttribute("Open") == true, "a porta se fechou sozinha")
+				triggerTogether({ second }, "Sala de treino 1")
+				task.wait(0.5)
+				assert(door:GetAttribute("Open") == false, "o colega não conseguiu fechar")
+				triggerTogether({ first }, "Sala de treino 1")
+			end
+		end
 	end)
 
 	test("um colega na frente não impede a interação", function()

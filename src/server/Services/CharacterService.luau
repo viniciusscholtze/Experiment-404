@@ -13,6 +13,7 @@ local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CharacterConfig = require(ReplicatedStorage.Configurations.CharacterConfig)
+local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local ContaminationRules = require(ServerScriptService.Rules.ContaminationRules)
 local EnergyModel = require(ServerScriptService.Rules.EnergyModel)
 local Log = require(ReplicatedStorage.Modules.Log)
@@ -29,8 +30,10 @@ local SessionAttributes = require(ReplicatedStorage.Shared.SessionAttributes)
 local MOVING_SPEED = 2
 -- O motor ainda posiciona o personagem no ponto de surgimento logo depois de criá-lo.
 local SPAWN_SETTLE_SECONDS = 0.5
--- Dos quadris aos olhos, se faltar a cabeça.
+-- Do centro da raiz aos olhos.
 local EYE_OFFSET = Vector3.new(0, 1.5, 0)
+-- Em avatares maiores ou menores, a câmera sobe ou desce com a raiz.
+local STANDARD_ROOT_HEIGHT = 2
 
 type State = {
 	Humanoid: Humanoid,
@@ -123,7 +126,12 @@ local function update(player: Player, state: State, seconds: number)
 	state.FootstepIn -= seconds
 	if state.Speed > MOVING_SPEED and state.FootstepIn <= 0 and not state.CrawlSpeed then
 		state.FootstepIn = NoiseConfig.FootstepSeconds
-		NoiseService.emit(state.Root.Position, if player:GetAttribute(SessionAttributes.IsSprinting) then "Sprint" else "Walk")
+		NoiseService.emit(
+			state.Root.Position,
+			if player:GetAttribute(SessionAttributes.IsSprinting) then "Sprint" else "Walk",
+			nil,
+			ClassStats.get(player, "StepNoise")
+		)
 	end
 	local limitFactor, regenFactor =
 		ContaminationRules.getEnergyFactors(state.Contamination, CharacterConfig.Contamination)
@@ -256,8 +264,10 @@ function CharacterService.getEyePosition(player: Player): Vector3?
 	if not state then
 		return nil
 	end
-	local head = (state.Root.Parent :: Instance):FindFirstChild("Head")
-	return if head and head:IsA("BasePart") then head.Position else state.Root.Position + EYE_OFFSET
+	-- O ponto que a câmera em primeira pessoa segue, e não a cabeça: a animação a tira do lugar, e o
+	-- disparo sairia abaixo da mira.
+	local root = state.Root
+	return root.Position + EYE_OFFSET + Vector3.new(0, (root.Size.Y - STANDARD_ROOT_HEIGHT) / 2, 0)
 end
 
 -- Velocidade horizontal, em studs por segundo, medida pelo servidor.

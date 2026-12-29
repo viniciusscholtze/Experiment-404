@@ -42,7 +42,16 @@ function ExperimentService.spawn(kind: string, position: Vector3): ExperimentAge
 	return agent
 end
 
-function ExperimentService.spawnForMission(sizeName: string)
+-- Faz surgir uma criatura de dentro de um duto, já acordada, com o aviso da grade.
+function ExperimentService.spawnFromDuct(kind: string, duct: CFrame): ExperimentAgent.Agent
+	local agent = ExperimentService.spawn(kind, duct.Position)
+	agent.Memory.WakeAt = 0
+	agent:emerge(duct, os.clock())
+	return agent
+end
+
+-- extra: criaturas que a missão acrescenta às do tamanho do mapa.
+function ExperimentService.spawnForMission(sizeName: string, extra: { [string]: number }?)
 	if not isEnabled() then
 		return
 	end
@@ -52,7 +61,10 @@ function ExperimentService.spawnForMission(sizeName: string)
 			table.insert(points, point.Position)
 		end
 	end
-	local counts = ExperimentConfig.PerMission[sizeName] or ExperimentConfig.PerMission.Medium
+	local counts = table.clone(ExperimentConfig.PerMission[sizeName] or ExperimentConfig.PerMission.Medium)
+	for kind, count in extra or {} do
+		counts[kind] = (counts[kind] or 0) + count
+	end
 	local kinds = {}
 	for kind in counts do
 		table.insert(kinds, kind)
@@ -74,6 +86,24 @@ function ExperimentService.getAgents(): { ExperimentAgent.Agent }
 	return agents
 end
 
+function ExperimentService.has(kind: string): boolean
+	for _, agent in agents do
+		if agent.Profile == ExperimentConfig.Experiments[kind] and not agent.LeavingSince then
+			return true
+		end
+	end
+	return false
+end
+
+-- Manda embora todas as de um tipo: fogem para os dutos e somem.
+function ExperimentService.recall(kind: string)
+	for _, agent in agents do
+		if agent.Profile == ExperimentConfig.Experiments[kind] then
+			agent:recall(os.clock())
+		end
+	end
+end
+
 function ExperimentService.getStats(): { Steps: number, AverageMilliseconds: number, WorstMilliseconds: number }
 	return {
 		Steps = stats.Steps,
@@ -84,7 +114,7 @@ end
 
 function ExperimentService.clear()
 	for _, agent in agents do
-		agent.Model:Destroy()
+		agent:destroy()
 	end
 	table.clear(agents)
 	stats.Steps, stats.TotalMilliseconds, stats.WorstMilliseconds = 0, 0, 0
@@ -97,8 +127,13 @@ function ExperimentService.Start()
 			continue
 		end
 		local startedAt = os.clock()
-		for _, agent in agents do
+		for index = #agents, 1, -1 do
+			local agent = agents[index]
 			agent:step(dt, startedAt)
+			if agent.IsGone then
+				table.remove(agents, index)
+				agent:destroy()
+			end
 		end
 		local elapsed = (os.clock() - startedAt) * 1000
 		stats.Steps += 1

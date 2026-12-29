@@ -22,13 +22,13 @@ function Perception.isInFieldOfView(
 	return cosine >= math.cos(math.rad(fieldOfView / 2))
 end
 
--- Fator da desconfiança pela distância: 1 até 10 studs, caindo até 0,5 no limite da visão.
+-- Fator da desconfiança pela distância: 1 até 10 studs, caindo até 0,65 no limite da visão.
 function Perception.getProximityFactor(distance: number, range: number): number
 	if distance <= 10 then
 		return 1
 	end
 	local t = math.clamp((distance - 10) / math.max(range - 10, 1), 0, 1)
-	return 1 - 0.5 * t
+	return 1 - 0.35 * t
 end
 
 return Perception

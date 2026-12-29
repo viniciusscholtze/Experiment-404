@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local InteractionConfig = require(ReplicatedStorage.Configurations.InteractionConfig)
 local InteractionRules = require(ServerScriptService.Rules.InteractionRules)
 local Log = require(ReplicatedStorage.Modules.Log)
@@ -59,7 +60,12 @@ local function getRefusal(player: Player, target: Instance, prompt: ProximityPro
 		Distance = (position - anchor).Magnitude,
 		MaxDistance = maxDistance,
 		HasSight = Sight.isClear(position + EYE_OFFSET, anchor, target),
-		HoldSeconds = prompt.HoldDuration,
+		-- O cliente encurta a espera conforme a classe; aqui a mesma conta decide se ela bastou.
+		HoldSeconds = prompt.HoldDuration * ClassStats.getHoldFactor(
+			player,
+			target:GetAttribute("InteractionType") :: string,
+			target:GetAttribute("Kind") :: string?
+		),
 		HeldFor = if hold and hold.Prompt == prompt then os.clock() - hold.Since else 0,
 	}, InteractionConfig)
 end
@@ -89,6 +95,7 @@ local function bind(target: Instance)
 	-- atrás de paredes é o PromptSightController, com o alcance abaixo.
 	prompt.RequiresLineOfSight = false
 	prompt:SetAttribute("Reach", maxDistance)
+	prompt:SetAttribute("HoldSeconds", prompt.HoldDuration)
 
 	prompt.PromptButtonHoldBegan:Connect(function(player)
 		holds[player] = { Prompt = prompt, Since = os.clock() }
@@ -102,7 +109,15 @@ local function bind(target: Instance)
 			end
 		end)
 	end)
+	local lastBy: Player?, lastAt = nil, 0
 	prompt.Triggered:Connect(function(player)
+		-- Um só toque na tecla pode chegar duas vezes. Em uma porta, o segundo desfaria o primeiro.
+		local now = os.clock()
+		if lastBy == player and now - lastAt < InteractionConfig.RepeatSeconds then
+			log.info(`{player.Name} em {target.Name} ignorado: repetido em {math.round((now - lastAt) * 1000)} ms`)
+			return
+		end
+		lastBy, lastAt = player, now
 		local refusal = getRefusal(player, target, prompt, maxDistance)
 		if refusal then
 			log.info(`{player.Name} em {target.Name} recusado: {refusal}`)
@@ -139,11 +154,11 @@ function InteractionService.refresh(target: Instance)
 	end
 end
 
--- Alguém por perto está segurando a tecla neste objeto? Segurar por mais que o necessário não conta.
-function InteractionService.isHeld(target: Instance): boolean
+-- Quem, por perto, está segurando a tecla neste objeto. Segurar por mais que o necessário não conta.
+function InteractionService.getHolder(target: Instance): Player?
 	local binding = bindings[target]
 	if not binding then
-		return false
+		return nil
 	end
 	local prompt = binding.Prompt
 	local anchor = (prompt.Parent :: BasePart).Position
@@ -157,10 +172,10 @@ function InteractionService.isHeld(target: Instance): boolean
 			and (position - anchor).Magnitude <= reach
 			and os.clock() - hold.Since <= prompt.HoldDuration + 1
 		then
-			return true
+			return player
 		end
 	end
-	return false
+	return nil
 end
 
 function InteractionService.setEnabled(target: Instance, isEnabled: boolean)

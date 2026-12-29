@@ -70,6 +70,10 @@ end
 local function shootAt(partName: string)
 	Harness.lookAt(creature()[partName].Position)
 	task.wait(0.25)
+	-- A cabeça se mexe: corrige a mira no último instante.
+	Harness.lookAt(creature()[partName].Position)
+	task.wait()
+	task.wait()
 	WeaponController.fire()
 end
 
@@ -111,6 +115,13 @@ return function()
 		equal(charge(1), 4)
 		assert(workspace.CurrentCamera:FindFirstChild("Viewmodel"), "sem item em primeira pessoa")
 		equal(player.PlayerGui.WeaponUI.Crosshair.Visible, true)
+		-- A mão envolve o cabo: fica a menos de meio stud do centro da arma.
+		local viewmodel = workspace.CurrentCamera.Viewmodel
+		local glove = viewmodel:WaitForChild("Right", 5)
+		assert(glove and viewmodel:FindFirstChild("Sleeve"), "sem mão em primeira pessoa")
+		task.wait(0.5)
+		local reach = (glove:GetPivot().Position - viewmodel:GetPivot().Position).Magnitude
+		assert(reach < 0.5, `mão a {reach} studs da arma`)
 		local held = command("GetHeldModel")
 		equal(held.ItemId, "ContainmentPistol")
 		assert(held.Distance < 3, `a {held.Distance} studs do corpo`)
@@ -122,10 +133,25 @@ return function()
 		equal(player.PlayerGui.WeaponUI.Crosshair.Visible, false)
 	end)
 
+	test("o disparo sai de onde o jogador enxerga", function()
+		setup()
+		equip(1, "ContainmentPistol")
+		local worst = 0
+		for _ = 1, 12 do
+			local eye = command("GetEye")
+			local camera = workspace.CurrentCamera.CFrame
+			local offset = camera.Position - Vector3.new(eye.X, eye.Y, eye.Z)
+			-- A câmera fica um pouco atrás, na linha da mira; só o desvio para os lados conta.
+			worst = math.max(worst, (offset - camera.LookVector * offset:Dot(camera.LookVector)).Magnitude)
+			task.wait(0.4)
+		end
+		assert(worst < 0.25, `até {worst} studs de diferença`)
+	end)
+
 	test("um tiro no corpo atordoa a criatura e gasta uma carga", function()
 		setup()
 		equip(1, "ContainmentPistol")
-		shootAt("Torso")
+		shootAt("HumanoidRootPart")
 		expect("não atordoou", function()
 			return command("GetObserver").State == "Stunned"
 		end)
@@ -138,7 +164,7 @@ return function()
 	test("no olho, o rifle causa o dobro de dano; no corpo, a criatura vem atrás de quem disparou", function()
 		setup(48, 48)
 		equip(1, "ExperimentalRifle")
-		shootAt("Torso")
+		shootAt("HumanoidRootPart")
 		expect("não causou dano", function()
 			return command("GetObserverHealth").Health == OBSERVER.Health - RIFLE.Damage
 		end)
@@ -156,7 +182,7 @@ return function()
 		command("SpawnObserver", 48, 48)
 		equal(command("IsDoorOpenAt", 60, 48), false)
 		equip(1, "ExperimentalRifle")
-		shootAt("Torso")
+		shootAt("HumanoidRootPart")
 		expect("não disparou", function()
 			return charge(1) == 3
 		end)
@@ -246,13 +272,13 @@ return function()
 		local status = command("GetObserverHealth")
 		assert(status.IsDown, `de pé, com {status.Health} de vida`)
 		assert(status.StunnedFor > OBSERVER.DownSeconds - 6, status.StunnedFor)
-		equal(creature().Eye.Gaze.Enabled, false)
+		equal(creature().Eye.GazeOrigin.Gaze.Enabled, false)
 		command("WakeObserver", 0.5)
 		expect("não se levantou", function()
 			return not command("GetObserverHealth").IsDown
 		end, 4)
 		equal(command("GetObserverHealth").Health, OBSERVER.Health)
-		equal(creature().Eye.Gaze.Enabled, true)
+		equal(creature().Eye.GazeOrigin.Gaze.Enabled, true)
 	end)
 
 	test("o escudo segura golpes de frente, e só de frente, até quebrar", function()

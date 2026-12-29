@@ -68,7 +68,7 @@ function Screen.new(name: string, title: string, width: number, height: number):
 		BackgroundTransparency = 0.06,
 		BorderSizePixel = 0,
 	}, { Panel.corner(), Panel.stroke(Theme.Light, 0.85), titleLabel, closeButton, body })
-	ScreenScale.attach(frame)
+	ScreenScale.attach(frame, Vector2.new(width, height))
 
 	local gui: ScreenGui = Create("ScreenGui", {
 		Name = name,

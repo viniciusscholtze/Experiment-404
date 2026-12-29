@@ -45,4 +45,9 @@ return table.freeze({
 	-- Módulos de distância entre a entrada e a criatura mais próxima.
 	MinExperimentDistance = 3,
 	MinContaminationDistance = 2,
+
+	-- Chance de um corredor ter as lâmpadas queimadas, ou todas falhando. Os vizinhos da entrada, não.
+	DeadCorridorChance = 0.24,
+	FailingCorridorChance = 0.3,
+	MinDeadDistance = 2,
 })

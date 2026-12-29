@@ -6,11 +6,18 @@
 	  lune run tools/build-variant mission   build/TesteMission.rbxl: servidor de missão
 	  lune run tools/build-variant generation build/TesteGeracao.rbxl: mapas sorteados
 	  lune run tools/build-variant creature  build/TesteCriatura.rbxl: o EX-001
+	  lune run tools/build-variant crawler   build/TesteRastejante.rbxl: o EX-027
+	  lune run tools/build-variant events    build/TesteEventos.rbxl: acontecimentos aleatórios
+	  lune run tools/build-variant sound     build/TesteSom.rbxl: sons e iluminação
 	  lune run tools/build-variant combat    build/TesteCombate.rbxl: armas e equipamentos
+	  lune run tools/build-variant progress  build/TesteProgresso.rbxl: classes, habilidades e recompensas
 	  lune run tools/build-variant lab       build/Laboratorio.rbxl: o laboratório, para jogar com F5
 	  lune run tools/build-variant tour      build/VisualLaboratorio.rbxl: para em cada sala
 	  lune run tools/build-variant solo      build/TesteSozinho.rbxl: derrubado sem equipe
 	  lune run tools/build-variant life 2    build/TesteVida.rbxl: socorro, eliminação e espectador
+	  lune run tools/build-variant classes 2 build/TesteClasses.rbxl: classes e recompensas a dois
+	  lune run tools/build-variant agenttour build/VisualAgentes.rbxl: uniforme, posturas e mãos
+	  lune run tools/build-variant performance build/Desempenho.rbxl: quadros por segundo com criaturas
 	  lune run tools/build-variant multi 2   build/TesteMultijogador.rbxl: com 2 jogadores
 	  lune run tools/build-variant preview   build/Visual.rbxl: parado, com o HUD todo visível
 ]]
@@ -31,12 +38,15 @@ local VARIANTS = {
 	-- MultiTest: o módulo que conduz vários jogadores.
 	multi = { Output = "build/TesteMultijogador.rbxl", Role = "Lobby", UsesTestGround = true, IsQuick = true, MultiTest = "MultiTest", Stages = {} },
 	life = { Output = "build/TesteVida.rbxl", Role = "Mission", MapSize = "Fixed", IsQuick = true, MultiTest = "LifeTest", HasNoLobby = true, Stages = {} },
+	classes = { Output = "build/TesteClasses.rbxl", Role = "Mission", MapSize = "Fixed", IsQuick = true, MultiTest = "ClassTest", HasNoLobby = true, Stages = {} },
 	lifetour = { Output = "build/VisualVida.rbxl", Role = "Mission", MapSize = "Fixed", HasNoLobby = true, MultiTest = "LifeTour", Stages = {} },
 	solo = { Output = "build/TesteSozinho.rbxl", Role = "Mission", MapSize = "Fixed", IsQuick = true, HasNoLobby = true, Stages = { "Stage09" } },
 	preview = { Output = "build/Visual.rbxl", Role = "Lobby", UsesTestGround = true, Stages = { "Preview" } },
 	-- O ciclo completo, da base à volta. IsQuick: alarme e resultados curtos.
 	missiontour = { Output = "build/VisualMissao.rbxl", Role = "Lobby", IsQuick = true, Stages = { "MissionTour" } },
 	flow = { Output = "build/TesteCiclo.rbxl", Role = "Lobby", IsQuick = true, Stages = { "Stage06" } },
+	progresstour = { Output = "build/VisualProgresso.rbxl", Role = "Lobby", IsQuick = true, Stages = { "ProgressTour" } },
+	progress = { Output = "build/TesteProgresso.rbxl", Role = "Lobby", IsQuick = true, Stages = { "Stage11" } },
 	mission = {
 		Output = "build/TesteMission.rbxl",
 		Role = "Mission",
@@ -60,8 +70,17 @@ local VARIANTS = {
 	},
 	-- Armas e equipamentos, contra a criatura.
 	combat = { Output = "build/TesteCombate.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "Stage08" } },
+	-- O EX-027 e os acontecimentos aleatórios.
+	crawler = { Output = "build/TesteRastejante.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "Stage10" } },
+	events = { Output = "build/TesteEventos.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "Stage10Events" } },
+	-- Sons e iluminação.
+	sound = { Output = "build/TesteSom.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "Stage10Sound" } },
+	lighttour = { Output = "build/VisualLuz.rbxl", Role = "Mission", MapSeed = 404, Stages = { "LightTour" } },
+	crawlertour = { Output = "build/VisualRastejante.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "CrawlerTour" } },
 	combattour = { Output = "build/VisualCombate.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "CombatTour" } },
 	creaturetour = { Output = "build/VisualCriatura.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "CreatureTour" } },
+	performance = { Output = "build/Desempenho.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "Performance" } },
+	agenttour = { Output = "build/VisualAgentes.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "AgentTour" } },
 	tour = { Output = "build/VisualLaboratorio.rbxl", Role = "Mission", MapSize = "Fixed", Stages = { "Tour" } },
 	-- Sem Stages: nenhum teste é acrescentado. Preview: semente do mapa à mostra no editor.
 	lab = { Output = "build/Laboratorio.rbxl", Role = "Mission", Preview = 404 },
@@ -102,6 +121,7 @@ server:SetAttribute("StudioMapSize", variant.MapSize or "Medium")
 server:SetAttribute("StudioMapSeed", variant.MapSeed or 0)
 -- Só as cópias para jogar e a bateria das criaturas têm criaturas sozinhas.
 server:SetAttribute("StudioExperiments", variant.HasExperiments == true or variant.Stages == nil)
+server:SetAttribute("StudioEvents", variant.Stages == nil)
 if variant.UsesTestGround then
 	local workspace = game:GetService("Workspace")
 	workspace:FindFirstChild("Lobby"):Destroy()

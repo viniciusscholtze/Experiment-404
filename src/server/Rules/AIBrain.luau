@@ -4,10 +4,10 @@
 	calcula caminhos e causa dano é o agente (ServerScriptService.AI).
 
 	Estados: Sleeping, Patrolling, Investigating, Suspicious, Chasing, Attacking, Searching,
-	Returning e Stunned.
+	Returning, Fleeing e Stunned.
 
 	O Observador só enxerga quem se mexe: alguém parado na frente dele faz a desconfiança cair, a menos
-	que esteja muito perto (CloseSense).
+	que esteja muito perto (CloseSense). O Rastejante segue o som (HuntsBySound) e foge da luz (repel).
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -26,6 +26,7 @@ export type State =
 	| "Attacking"
 	| "Searching"
 	| "Returning"
+	| "Fleeing"
 	| "Stunned"
 
 export type Target = {
@@ -66,6 +67,10 @@ export type Memory = {
 	AttackReadyAt: number,
 	-- Até quando fica lento, depois de um golpe.
 	RecoveringUntil: number,
+	-- Para onde foge, até quando, e até quando ignora ruídos depois disso.
+	FleePoint: Vector3?,
+	FleeUntil: number,
+	CalmUntil: number,
 }
 
 export type Decision = {
@@ -79,6 +84,10 @@ export type Decision = {
 }
 
 local ARRIVE_DISTANCE = 3
+-- Um ruído a menos disto do alvo é dele.
+local TARGET_NOISE_DISTANCE = 10
+-- Depois de uma fuga, por quanto tempo nenhum ruído a traz de volta.
+local CALM_SECONDS = 4
 
 function AIBrain.new(now: number, profile: ExperimentConfig.Profile): Memory
 	return {
@@ -95,6 +104,9 @@ function AIBrain.new(now: number, profile: ExperimentConfig.Profile): Memory
 		StunCount = 0,
 		AttackReadyAt = 0,
 		RecoveringUntil = 0,
+		FleePoint = nil,
+		FleeUntil = 0,
+		CalmUntil = 0,
 	}
 end
 
@@ -156,12 +168,25 @@ local function nearestNoise(senses: Senses): Noise?
 	return best
 end
 
-local function incapacitate(memory: Memory, now: number, seconds: number)
-	memory.StunnedUntil = math.max(memory.StunnedUntil, now + seconds)
-	-- Ao voltar a si, ela perdeu o rastro de todos: é a chance de fugir.
+local function hearsNear(senses: Senses, position: Vector3): boolean
+	for _, noise in senses.Noises do
+		if flatDistance(noise.Position, position) <= TARGET_NOISE_DISTANCE then
+			return true
+		end
+	end
+	return false
+end
+
+local function loseTrack(memory: Memory)
 	memory.Suspicion = {}
 	memory.TargetId = nil
 	memory.InvestigatePoint = nil
+end
+
+local function incapacitate(memory: Memory, now: number, seconds: number)
+	memory.StunnedUntil = math.max(memory.StunnedUntil, now + seconds)
+	-- Ao voltar a si, ela perdeu o rastro de todos: é a chance de fugir.
+	loseTrack(memory)
 	enter(memory, "Stunned", now)
 end
 
@@ -179,9 +204,21 @@ function AIBrain.knockDown(memory: Memory, now: number, seconds: number)
 	incapacitate(memory, now, seconds)
 end
 
+-- Faz fugir para point e ficar lá, sem atacar nem perseguir ninguém, por alguns segundos.
+function AIBrain.repel(memory: Memory, now: number, point: Vector3, seconds: number)
+	if memory.State == "Stunned" then
+		return
+	end
+	loseTrack(memory)
+	memory.FleePoint = point
+	memory.FleeUntil = now + seconds
+	memory.CalmUntil = memory.FleeUntil + CALM_SECONDS
+	enter(memory, "Fleeing", now)
+end
+
 -- Algo a atingiu, vindo de from: ela vai até lá, agora ou quando se recuperar.
 function AIBrain.alert(memory: Memory, now: number, from: Vector3)
-	if memory.State == "Chasing" or memory.State == "Attacking" then
+	if memory.State == "Chasing" or memory.State == "Attacking" or memory.State == "Fleeing" then
 		return
 	end
 	memory.InvestigatePoint = from
@@ -201,9 +238,20 @@ function AIBrain.step(memory: Memory, senses: Senses, dt: number, profile: Exper
 		enter(memory, "Searching", now)
 	end
 
+	if memory.State == "Fleeing" then
+		if now < memory.FleeUntil then
+			local point = memory.FleePoint
+			if point and flatDistance(senses.Position, point) > ARRIVE_DISTANCE then
+				return { MoveTo = point, Speed = profile.ChaseSpeed, FaceTo = point, HitTargetId = nil }
+			end
+			return stay
+		end
+		enter(memory, "Patrolling", now)
+	end
+
 	local suspect = updateSuspicion(memory, senses, dt, profile)
 	local suspicion = if suspect then memory.Suspicion[suspect.Id] else 0
-	local noise = nearestNoise(senses)
+	local noise = if now < memory.CalmUntil then nil else nearestNoise(senses)
 
 	if memory.State == "Sleeping" then
 		local isDisturbed = noise ~= nil or suspicion >= profile.SuspiciousAt
@@ -221,6 +269,11 @@ function AIBrain.step(memory: Memory, senses: Senses, dt: number, profile: Exper
 			memory.LastMovedAt = now
 		end
 		if target and target.IsVisible then
+			memory.LastVisibleAt = now
+		elseif target and profile.HuntsBySound and hearsNear(senses, target.Position) then
+			-- Não o vê, mas ouve os passos: vai atrás.
+			memory.LastSeen = target.Position
+			memory.LastMovedAt = now
 			memory.LastVisibleAt = now
 		elseif target and now - memory.LastVisibleAt <= profile.TrackSeconds then
 			-- Acabou de dobrar uma esquina: ele percebe para onde a pessoa foi.

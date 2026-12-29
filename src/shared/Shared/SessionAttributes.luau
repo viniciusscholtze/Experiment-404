@@ -18,6 +18,11 @@ return table.freeze({
 	ClientReady = "ClientReady",
 	-- O jogador já embarcou na retirada.
 	IsExtracted = "IsExtracted",
+	-- Número do agente, de 1 em diante; a cor sai dele (AgentConfig).
+	AgentNumber = "AgentNumber",
+	-- Um colega está socorrendo este jogador, e este jogador está socorrendo alguém.
+	IsBeingHelped = "IsBeingHelped",
+	IsHelping = "IsHelping",
 	Health = "Health",
 	MaxHealth = "MaxHealth",
 	-- Alive, Downed ou Eliminated. Ausente para quem nunca caiu e fora da missão.
@@ -38,4 +43,11 @@ return table.freeze({
 	HeldItem = "HeldItem",
 	IsReloading = "IsReloading",
 	IsFlashlightOn = "IsFlashlightOn",
+	-- Nível do agente, classe escolhida e nível dela. Sem classe, os dois últimos ficam ausentes.
+	Level = "Level",
+	Class = "Class",
+	ClassLevel = "ClassLevel",
+	-- Quando a habilidade volta a poder ser usada e até quando faz efeito, em GetServerTimeNow().
+	AbilityReadyAt = "AbilityReadyAt",
+	AbilityEndsAt = "AbilityEndsAt",
 })

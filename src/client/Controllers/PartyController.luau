@@ -7,7 +7,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SocialService = game:GetService("SocialService")
 
+local AgentController = require(script.Parent.AgentController)
 local Button = require(script.Parent.Parent.UI.Button)
+local ClassConfig = require(ReplicatedStorage.Configurations.ClassConfig)
+local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local Create = require(script.Parent.Parent.UI.Create)
 local GameConfig = require(ReplicatedStorage.Configurations.GameConfig)
 local MissionConfig = require(ReplicatedStorage.Configurations.MissionConfig)
@@ -20,6 +23,8 @@ local Texts = require(ReplicatedStorage.Configurations.Texts)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
 local COLUMN = 300
+-- À direita do nome de cada integrante: líder, pronto ou aguardando.
+local STATUS_WIDTH = 86
 
 local PartyController = {}
 
@@ -39,6 +44,16 @@ end
 local function getName(userId: number): string
 	local player = Players:GetPlayerByUserId(userId)
 	return if player then player.DisplayName else "?"
+end
+
+-- O nome e, se ele já escolheu, a classe.
+local function describe(userId: number): string
+	local player = Players:GetPlayerByUserId(userId)
+	local classId, level = nil :: string?, 0
+	if player then
+		classId, level = ClassStats.getClass(player)
+	end
+	return if classId then `{getName(userId)}  ·  {ClassConfig.Classes[classId].Name} {level}` else getName(userId)
 end
 
 local function getOwnParty(): Instance?
@@ -149,13 +164,17 @@ local function drawMembers(party: Instance, members: { number }, ready: { number
 		statusLabel.AnchorPoint = Vector2.new(1, 0)
 		statusLabel.Position = UDim2.fromScale(1, 0)
 		statusLabel.TextXAlignment = Enum.TextXAlignment.Right
+		local nameLabel = Panel.line(describe(userId), 17, Theme.Light)
+		nameLabel.AutomaticSize = Enum.AutomaticSize.None
+		nameLabel.Size = UDim2.new(1, -STATUS_WIDTH, 0, 20)
+		nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
 		table.insert(
 			children,
 			Create("Frame", {
 				LayoutOrder = 1 + index,
 				BackgroundTransparency = 1,
 				Size = UDim2.new(1, 0, 0, 24),
-			}, { Panel.line(getName(userId), 18, Theme.Light), statusLabel })
+			}, { nameLabel, statusLabel })
 		)
 	end
 
@@ -184,12 +203,13 @@ local function drawMembers(party: Instance, members: { number }, ready: { number
 			end,
 		})
 	)
-	table.insert(children, Button({ Text = Texts.Party.Invite, LayoutOrder = 21, OnActivated = invite }))
+	table.insert(children, Button({ Text = Texts.Party.ChooseClass, LayoutOrder = 21, OnActivated = AgentController.open }))
+	table.insert(children, Button({ Text = Texts.Party.Invite, LayoutOrder = 22, OnActivated = invite }))
 	table.insert(
 		children,
 		Button({
 			Text = Texts.Party.Leave,
-			LayoutOrder = 22,
+			LayoutOrder = 23,
 			IsDisabled = isStarting,
 			OnActivated = function()
 				Network.fire("LeaveParty")
@@ -288,6 +308,14 @@ function PartyController.Start()
 		watch(party)
 	end
 	Players.PlayerRemoving:Connect(refresh)
+	local function watchClass(player: Player)
+		player:GetAttributeChangedSignal(SessionAttributes.Class):Connect(refresh)
+		player:GetAttributeChangedSignal(SessionAttributes.ClassLevel):Connect(refresh)
+	end
+	Players.PlayerAdded:Connect(watchClass)
+	for _, player in Players:GetPlayers() do
+		watchClass(player)
+	end
 	Network.on("OpenTerminal", function()
 		screen:open()
 		draw()

@@ -15,6 +15,8 @@ export type Mission = {
 	read Title: string,
 	read Briefing: string,
 	read Primary: { string },
+	-- Criaturas que esta missão acrescenta às do tamanho do mapa (ExperimentConfig.PerMission).
+	read Experiments: { [string]: number }?,
 }
 
 local Objectives: { [string]: Objective } = {
@@ -34,8 +36,10 @@ local Missions: { [string]: Mission } = {
 	},
 	ContainmentFailure = {
 		Title = "Falha de contenção",
-		Briefing = "As câmaras do nível 3 perderam energia. Religue o gerador e reative a contenção antes que algo mais saia.",
+		Briefing = "As câmaras do nível 3 perderam energia e o EX-027 está solto nos dutos. Religue o gerador e reative a contenção para recolhê-lo.",
 		Primary = { "RestorePower", "ReactivateContainment" },
+		-- O EX-027 já está solto; reativar a contenção o recolhe.
+		Experiments = { Crawler = 1 },
 	},
 	Investigation = {
 		Title = "Investigação",

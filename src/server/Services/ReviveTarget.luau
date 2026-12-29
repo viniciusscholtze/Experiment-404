@@ -1,5 +1,5 @@
 --!strict
--- O aviso de socorro que acompanha quem foi derrubado. A pose do corpo é do DownedPoseController.
+-- O aviso de socorro que acompanha quem foi derrubado. A pose do corpo é do AgentPoseController.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Tags = require(ReplicatedStorage.Shared.Tags)

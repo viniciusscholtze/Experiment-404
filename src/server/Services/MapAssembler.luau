@@ -6,6 +6,7 @@
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
+local EventRules = require(ServerScriptService.Rules.EventRules)
 local LayoutRules = require(ServerScriptService.Rules.LayoutRules)
 local ModuleCatalog = require(ServerScriptService.Rules.ModuleCatalog)
 
@@ -47,11 +48,14 @@ local function getDoorLabel(layout: { LayoutRules.Placement }, link: LayoutRules
 	return if to.Category == "Corridor" then from.Label else to.Label
 end
 
+-- As ligações a pé entre os módulos, sem a passagem secreta, e as portas pelo número da ligação.
+export type Passages = { Links: { EventRules.Link }, Doors: { [number]: Instance } }
+
 --[[
-	Retorna os módulos construídos, na ordem da planta. O nome de cada um no mundo é o do módulo
-	com o número da posição, como "Office_13".
+	Retorna os módulos construídos, na ordem da planta, e as passagens entre eles. O nome de cada módulo
+	no mundo é o do catálogo com o número da posição, como "Office_13".
 ]]
-function MapAssembler.build(layout: { LayoutRules.Placement }): { Model }
+function MapAssembler.build(layout: { LayoutRules.Placement }): ({ Model }, Passages)
 	local resolved = LayoutRules.resolve(layout)
 	assert(#resolved.Problems == 0, `planta inválida: {table.concat(resolved.Problems, "; ")}`)
 
@@ -67,7 +71,15 @@ function MapAssembler.build(layout: { LayoutRules.Placement }): { Model }
 		models[index] = model
 	end
 
+	local passages: Passages = { Links = {}, Doors = {} }
 	for number, link in resolved.Links do
+		if link.Kind ~= "Secret" then
+			table.insert(passages.Links, {
+				A = link.From.Placement,
+				B = link.To.Placement,
+				Door = if link.Kind == "Door" then number else nil,
+			})
+		end
 		if link.Kind ~= "Open" then
 			local name = if link.Kind == "Secret" then "SecretDoor" else "Door"
 			local door = place(getFitting(name), getOpeningCFrame(link.From), mission)
@@ -75,13 +87,14 @@ function MapAssembler.build(layout: { LayoutRules.Placement }): { Model }
 				door:SetAttribute("Label", getDoorLabel(layout, link))
 				-- Identifica a porta no console da segurança.
 				door:SetAttribute("DoorId", number)
+				passages.Doors[number] = door
 			end
 		end
 	end
 	for _, opening in resolved.Seals do
 		place(getFitting("Seal"), getOpeningCFrame(opening), mission)
 	end
-	return models
+	return models, passages
 end
 
 -- Acrescenta vazamento orgânico a um corredor já construído.

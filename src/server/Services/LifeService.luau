@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local InteractionService = require(ServerScriptService.Services.InteractionService)
 local InventoryService = require(ServerScriptService.Services.InventoryService)
 local LifeConfig = require(ReplicatedStorage.Configurations.LifeConfig)
@@ -82,13 +83,13 @@ local function hasHelper(player: Player): boolean
 	return false
 end
 
-local function standUp(player: Player)
+local function standUp(player: Player, health: number)
 	targets[player] = nil
 	local character = player.Character
 	if character then
 		ReviveTarget.remove(character)
 	end
-	CharacterService.raise(player, LifeConfig.ReviveHealth, LifeConfig.ProtectionSeconds)
+	CharacterService.raise(player, health, LifeConfig.ProtectionSeconds)
 	InventoryService.setHandsBusy(player, false)
 end
 
@@ -106,11 +107,12 @@ local function knockDown(player: Player): boolean
 	return true
 end
 
-local function revive(player: Player): boolean
+-- healthFactor: o de quem socorre.
+local function revive(player: Player, healthFactor: number?): boolean
 	if not LifeRules.revive(getLife(player)) then
 		return false
 	end
-	standUp(player)
+	standUp(player, LifeConfig.ReviveHealth * (healthFactor or 1))
 	publish(player)
 	return true
 end
@@ -126,7 +128,7 @@ local function assist(helper: Player, target: Instance)
 		Network.send(helper, "Notify", "NoRevivalKit")
 		return
 	end
-	if revive(downed) then
+	if revive(downed, ClassStats.get(helper, "ReviveHealth")) then
 		getLife(helper).Revives += 1
 		Network.send(downed, "Notify", "RevivedBy", helper.DisplayName)
 	end
@@ -164,17 +166,27 @@ local function onCharacterLost(player: Player)
 end
 
 local function updateBleeding(seconds: number)
+	local helpers: { [Player]: boolean } = {}
 	for _, player in Players:GetPlayers() do
 		local life = getLife(player)
+		local target = targets[player]
+		local helper = if life.State == "Downed" and target then InteractionService.getHolder(target) else nil
+		player:SetAttribute(SessionAttributes.IsBeingHelped, if helper then true else nil)
+		if helper then
+			helpers[helper] = true
+		end
 		if life.State ~= "Downed" then
 			continue
 		end
-		local target = targets[player]
-		local hasRunOut = LifeRules.bleed(life, seconds, target ~= nil and InteractionService.isHeld(target))
+		local hasRunOut = LifeRules.bleed(life, seconds, helper ~= nil)
 		publish(player)
 		if hasRunOut then
 			CharacterService.kill(player)
 		end
+	end
+	-- Só para o visual: quem socorre aparece ajoelhado.
+	for _, player in Players:GetPlayers() do
+		player:SetAttribute(SessionAttributes.IsHelping, helpers[player])
 	end
 end
 
@@ -230,6 +242,8 @@ function LifeService.reset()
 	for _, player in Players:GetPlayers() do
 		InventoryService.setHandsBusy(player, false)
 		player.ReplicationFocus = nil :: any
+		player:SetAttribute(SessionAttributes.IsBeingHelped, nil)
+		player:SetAttribute(SessionAttributes.IsHelping, nil)
 		publish(player)
 	end
 end

@@ -1,5 +1,5 @@
 --!strict
--- Efeitos visuais: clarão vermelho nas bordas ao sofrer dano, perda de cor com a contaminação e o
+-- Efeitos visuais: o tom frio da missão, clarão vermelho nas bordas ao sofrer dano, perda de cor com a contaminação e o
 -- tom vermelho do alarme da extração.
 local GuiService = game:GetService("GuiService")
 local Lighting = game:GetService("Lighting")
@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
+local AmbienceConfig = require(ReplicatedStorage.Configurations.AmbienceConfig)
 local CharacterConfig = require(ReplicatedStorage.Configurations.CharacterConfig)
 local Create = require(script.Parent.Parent.UI.Create)
 local SessionAttributes = require(ReplicatedStorage.Shared.SessionAttributes)
@@ -95,6 +96,16 @@ function EffectsController.Start()
 	updateContamination()
 
 	local state = ReplicatedStorage.SessionState
+	local grade = Create("ColorCorrectionEffect", { Name = "Grade", Enabled = false, Parent = Lighting })
+	for name, value in AmbienceConfig.Grade :: { [string]: any } do
+		grade[name] = value
+	end
+	local function updateGrade()
+		grade.Enabled = state:GetAttribute(SessionAttributes.ServerRole) == "Mission"
+	end
+	state:GetAttributeChangedSignal(SessionAttributes.ServerRole):Connect(updateGrade)
+	updateGrade()
+
 	local alarm = Create("ColorCorrectionEffect", { Name = "Alarm", Enabled = false, Parent = Lighting })
 	local pulse = TweenService:Create(alarm, ALARM_PULSE, { TintColor = ALARM_TINT })
 	local function updateAlarm()

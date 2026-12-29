@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local AgentConfig = require(ReplicatedStorage.Configurations.AgentConfig)
 local CharacterConfig = require(ReplicatedStorage.Configurations.CharacterConfig)
 local Create = require(script.Parent.Parent.UI.Create)
 local Life = require(script.Parent.Parent.Core.Life)
@@ -26,7 +27,7 @@ local BAR_WIDTH = 120
 local CALL_SECONDS = 4
 local LOW_HEALTH = 0.3
 
-type Row = { Frame: Frame, Name: TextLabel, Status: TextLabel, Bar: Frame, Fill: Frame }
+type Row = { Frame: Frame, Number: TextLabel, Name: TextLabel, Status: TextLabel, Bar: Frame, Fill: Frame }
 type Marker = { Gui: BillboardGui, Name: TextLabel, Detail: TextLabel }
 
 local TeamController = {}
@@ -45,7 +46,27 @@ local function createRow(player: Player): Row
 		line.TextStrokeColor3 = Theme.Ink
 		line.TextStrokeTransparency = 0.5
 	end
-	name.LayoutOrder, status.LayoutOrder = 1, 2
+	-- O número que está nas costas do uniforme, na mesma cor.
+	local number = Panel.line("", 17, Theme.Light)
+	number.FontFace = Theme.Number
+	number.TextStrokeColor3 = Theme.Ink
+	number.TextStrokeTransparency = 0.5
+	number.LayoutOrder, name.LayoutOrder = 1, 2
+	local header = Create("Frame", {
+		Name = "Header",
+		LayoutOrder = 1,
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundTransparency = 1,
+	}, {
+		Create("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			Padding = UDim.new(0, 8),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+		number,
+		name,
+	})
+	status.LayoutOrder = 2
 	local fill = Create("Frame", {
 		Name = "Fill",
 		BackgroundColor3 = Theme.Health,
@@ -67,11 +88,11 @@ local function createRow(player: Player): Row
 		Parent = list,
 	}, {
 		Create("UIListLayout", { Padding = UDim.new(0, 2), SortOrder = Enum.SortOrder.LayoutOrder }),
-		name,
+		header,
 		status,
 		bar,
 	})
-	return { Frame = frame, Name = name, Status = status, Bar = bar, Fill = fill }
+	return { Frame = frame, Number = number, Name = name, Status = status, Bar = bar, Fill = fill }
 end
 
 local function updateRow(player: Player)
@@ -88,6 +109,9 @@ local function updateRow(player: Player)
 	elseif Life.isDowned(player) then
 		status, color = `{Texts.Life.Downed}  {Life.getBleedLeft(player)}`, Theme.Danger
 	end
+	local agentNumber = (player:GetAttribute(SessionAttributes.AgentNumber) :: number?) or 1
+	row.Number.Text = string.format("%02d", agentNumber)
+	row.Number.TextColor3 = AgentConfig.getColor(agentNumber)
 	row.Status.Text, row.Status.TextColor3 = status, color
 	row.Status.Visible = status ~= ""
 	row.Name.TextColor3 = if status ~= "" then color else Theme.Light

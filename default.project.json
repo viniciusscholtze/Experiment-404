@@ -16,6 +16,18 @@
         "$className": "Folder",
         "Items": {
           "$path": "assets/Items.rbxm"
+        },
+        "Hands": {
+          "$path": "assets/Hands.rbxm"
+        },
+        "Creatures": {
+          "$className": "Folder",
+          "Observer": {
+            "$path": "assets/models/Observer.rbxm"
+          },
+          "Crawler": {
+            "$path": "assets/Crawler.rbxm"
+          }
         }
       },
       "Remotes": {
@@ -25,6 +37,9 @@
         "$className": "Configuration"
       },
       "Objectives": {
+        "$className": "Folder"
+      },
+      "Events": {
         "$className": "Folder"
       },
       "Parties": {
@@ -37,7 +52,8 @@
         "StudioMapSeed": 0,
         "StudioMapSize": "Medium",
         "StudioMission": "BiologicalRecovery",
-        "StudioExperiments": true
+        "StudioExperiments": true,
+        "StudioEvents": true
       },
       "Main": {
         "$path": "src/server/Main.server.luau"
@@ -51,8 +67,14 @@
       "Rules": {
         "$path": "src/server/Rules"
       },
+      "Abilities": {
+        "$path": "src/server/Abilities"
+      },
       "AI": {
         "$path": "src/server/AI"
+      },
+      "Events": {
+        "$path": "src/server/Events"
       }
     },
     "ServerStorage": {
@@ -80,6 +102,9 @@
       "StarterPlayerScripts": {
         "ClientController": {
           "$path": "src/client"
+        },
+        "RbxCharacterSounds": {
+          "$path": "src/player/RbxCharacterSounds.client.luau"
         }
       },
       "StarterCharacterScripts": {
@@ -100,6 +125,25 @@
       },
       "DynamicObjects": {
         "$className": "Folder"
+      }
+    },
+    "TextChatService": {
+      "$properties": {
+        "ChatVersion": "TextChatService",
+        "CreateDefaultTextChannels": true,
+        "CreateDefaultCommands": true
+      },
+      "ChatWindowConfiguration": {
+        "$className": "ChatWindowConfiguration",
+        "$properties": {
+          "HorizontalAlignment": "Left",
+          "VerticalAlignment": "Center",
+          "HeightScale": 0.6,
+          "WidthScale": 0.8
+        }
+      },
+      "ChatInputBarConfiguration": {
+        "$className": "ChatInputBarConfiguration"
       }
     },
     "Players": {

@@ -52,12 +52,15 @@ function ConsoleService.Init()
 	ObjectiveService.registerKind("Console", {
 		actionText = Texts.Actions.Access,
 		interact = function(player, target)
-			if not PowerService.isPowered() then
-				Network.send(player, "Notify", "NoPower")
+			local anchor = target:FindFirstChild("PromptAnchor") :: BasePart
+			if not PowerService.isPoweredAt(anchor.Position) then
+				Network.send(player, "Notify", if PowerService.isPowered() then "SectorBlackout" else "NoPower")
 				return
 			end
-			users[player] = target:FindFirstChild("PromptAnchor") :: BasePart
+			users[player] = anchor
 			ObjectiveService.advance("AccessConsole")
+			-- Antes da lista: o acesso encerra um bloqueio em andamento.
+			ObjectiveService.EquipmentUsed:fire("Console")
 			Network.send(player, "OpenConsole", (listDoors()))
 		end,
 	})
@@ -65,10 +68,7 @@ function ConsoleService.Init()
 	Network.onRequest("SetConsoleDoor", function(player, id, isOpen)
 		local _, byId = listDoors()
 		if isAtConsole(player) and PowerService.isPowered() and byId[id] then
-			local refusal = DoorService.setOpen(byId[id], isOpen)
-			if refusal == "Obstructed" then
-				Network.send(player, "Notify", "DoorObstructed")
-			end
+			DoorService.request(player, byId[id], isOpen)
 		end
 		return (listDoors())
 	end)

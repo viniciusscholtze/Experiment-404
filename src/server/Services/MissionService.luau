@@ -12,7 +12,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 
+local AbilityService = require(ServerScriptService.Services.AbilityService)
 local CharacterService = require(ServerScriptService.Services.CharacterService)
+local EconomyService = require(ServerScriptService.Services.EconomyService)
+local EventService = require(ServerScriptService.Services.EventService)
 local ExperimentService = require(ServerScriptService.Services.ExperimentService)
 local ExtractionService = require(ServerScriptService.Services.ExtractionService)
 local GenerationConfig = require(ReplicatedStorage.Configurations.GenerationConfig)
@@ -73,6 +76,7 @@ local function run(data: MissionTeleport.MissionData)
 	SpawnService.close()
 	ExtractionService.reset()
 	LifeService.reset()
+	AbilityService.reset()
 	state:SetAttribute(SessionAttributes.MissionId, data.MissionId)
 	state:SetAttribute(SessionAttributes.PhaseEndsAt, nil)
 	state:SetAttribute(SessionAttributes.MissionPhase, "Preparing")
@@ -89,21 +93,31 @@ local function run(data: MissionTeleport.MissionData)
 	startedAt = os.clock()
 	state:SetAttribute(SessionAttributes.MissionPhase, "InProgress")
 	SpawnService.open()
-	ExperimentService.spawnForMission(report.Size)
+	ExperimentService.spawnForMission(report.Size, MissionConfig.Missions[data.MissionId].Experiments)
+	EventService.reset()
+	EconomyService.begin()
 	log.info(`missão {data.MissionId} iniciada`)
 end
 
--- O que o grupo fez, para a tela final.
-local function getResults(extracted: { Player }): any
-	local members, objectives = {}, {}
+-- Como cada um terminou: uma chave de Texts.Mission.Outcomes.
+local function getOutcomes(extracted: { Player }): { [Player]: string }
+	local outcomes: { [Player]: string } = {}
 	for _, player in Players:GetPlayers() do
+		outcomes[player] = if table.find(extracted, player)
+			then "Extracted"
+			elseif LifeService.getState(player) == "Eliminated" then "Eliminated"
+			else "LeftBehind"
+	end
+	return outcomes
+end
+
+-- O que o grupo fez, para a tela final.
+local function getResults(extracted: { Player }, outcomes: { [Player]: string }): any
+	local members, objectives = {}, {}
+	for player, outcome in outcomes do
 		table.insert(members, {
 			Name = player.DisplayName,
-			-- Uma chave de Texts.Mission.Outcomes.
-			Outcome = if table.find(extracted, player)
-				then "Extracted"
-				elseif LifeService.getState(player) == "Eliminated" then "Eliminated"
-				else "LeftBehind",
+			Outcome = outcome,
 			Revives = LifeService.getRevives(player),
 		})
 	end
@@ -121,8 +135,11 @@ end
 
 local function returnLocally()
 	SpawnService.close()
+	EconomyService.clear()
+	EventService.clear()
 	ExperimentService.clear()
 	NoiseService.clear()
+	PowerService.clear()
 	ObjectiveService.clear()
 	MapGenerationService.clear()
 	ExtractionService.reset()
@@ -150,7 +167,15 @@ local function finish(extracted: { Player })
 	if not isRunning or state:GetAttribute(SessionAttributes.MissionPhase) == "Results" then
 		return
 	end
-	local results = getResults(extracted)
+	local outcomes = getOutcomes(extracted)
+	local results = getResults(extracted, outcomes)
+	-- Antes de esquecer a partida, que guarda quem socorreu quem.
+	local payments = EconomyService.settle({
+		Size = currentSize,
+		Seconds = os.clock() - startedAt,
+		IsSuccess = results.IsSuccess,
+		Outcomes = outcomes,
+	})
 	if #extracted == 0 then
 		-- Interrompe uma retirada a caminho.
 		ExtractionService.reset()
@@ -159,8 +184,11 @@ local function finish(extracted: { Player })
 	state:SetAttribute(SessionAttributes.MissionPhase, "Results")
 	SpawnService.close()
 	LifeService.reset()
+	EventService.clear()
 	ExperimentService.clear()
-	Network.broadcast("MissionResults", results)
+	for _, player in Players:GetPlayers() do
+		Network.send(player, "MissionResults", results, payments[player])
+	end
 	task.wait(MissionConfig.ResultsSeconds)
 	if RunService:IsStudio() then
 		returnLocally()

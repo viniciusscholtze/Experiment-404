@@ -248,6 +248,24 @@ return function(model, definition)
 		end
 	end
 
+	-- Bocas de duto: junto a uma parede, com espaço à frente para o Rastejante sair inteiro.
+	for _, duct in getTagged(model, "Duct") do
+		local p = duct.CFrame.Position
+		local look = duct.CFrame.LookVector
+		local where = `Duct em ({p.X}, {p.Z})`
+		if not isInsideSolid(solids, p.X - look.X * 0.5, 1, p.Z - look.Z * 0.5, 0.1) then
+			report(`{where} não está em uma parede`)
+		end
+		for _, across in { -1, 0, 1 } do
+			for _, distance in { 2, 3, 4 } do
+				local x, z = p.X + look.X * distance - look.Z * across, p.Z + look.Z * distance + look.X * across
+				if isBlocked(solids, x, z, 0.8) or not isInsideSolid(solids, x, -0.5, z, 0) then
+					report(`{where} sem espaço à frente, em ({x}, {z})`)
+				end
+			end
+		end
+	end
+
 	local lights, working = getTagged(model, "LightFixture"), 0
 	for _, fixture in lights do
 		local mode = fixture:GetAttribute("Mode")

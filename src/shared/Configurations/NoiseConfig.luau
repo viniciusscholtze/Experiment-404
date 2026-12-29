@@ -11,6 +11,8 @@ return table.freeze({
 		RifleShot = 110,
 		-- Dispositivo de distração.
 		Distraction = 60,
+		-- Sirene do alarme falso.
+		FalseAlarm = 90,
 		-- O alarme da retirada chega a todo o mapa.
 		Alarm = 2000,
 	}),
