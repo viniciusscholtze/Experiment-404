@@ -37,6 +37,8 @@ local MUFFLED_HIGH, MUFFLED_MID = -22, -7
 
 local random = Random.new()
 local groups: { [string]: SoundGroup } = {}
+-- Quanto as opções do jogador deixam passar de cada grupo, de 0 a 1.
+local levels: { [string]: number } = {}
 local shots = 0
 -- Sons contínuos, que mudam de lugar ou de vizinhança enquanto tocam.
 local tracked: { [Sound]: Tracked } = {}
@@ -46,7 +48,7 @@ local function getGroup(name: string): SoundGroup
 	if not group then
 		group = Instance.new("SoundGroup")
 		group.Name = name
-		group.Volume = SoundConfig.Groups[name]
+		group.Volume = SoundConfig.Groups[name] * (levels[name] or 1)
 		group.Parent = SoundService
 		groups[name] = group
 	end
@@ -206,6 +208,15 @@ function Audio.stop(sound: Sound?, seconds: number?)
 		task.delay(seconds, holder.Destroy, holder)
 	else
 		holder:Destroy()
+	end
+end
+
+-- Regula um grupo inteiro, também para o que já está tocando.
+function Audio.setGroupLevel(name: string, level: number)
+	levels[name] = level
+	local group = groups[name]
+	if group then
+		group.Volume = SoundConfig.Groups[name] * level
 	end
 end
 

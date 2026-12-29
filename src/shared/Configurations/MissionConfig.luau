@@ -59,9 +59,7 @@ local SizeOptions: { SizeOption } = {
 }
 
 return table.freeze({
-	-- O que cada agente leva ao começar a missão.
-	StartingItems = table.freeze({ "Flashlight" }),
-	-- A mais, para quem parte sem equipe e não tem quem o socorra.
+	-- Além do que cada um escolheu na loja, para quem parte sem equipe e não tem quem o socorra.
 	SoloItems = table.freeze({ "RevivalKit" }),
 
 	Objectives = Objectives,

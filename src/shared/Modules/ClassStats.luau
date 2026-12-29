@@ -1,12 +1,14 @@
 --!strict
 --[[
-	O que a classe de um jogador muda. Lê os atributos Class, ClassLevel e AbilityEndsAt do Player: no
+	O que a classe e as melhorias de um jogador mudam. Lê os atributos Class, ClassLevel, Upgrades e
+	AbilityEndsAt do Player: no
 	servidor, são os que ele mesmo publicou, e um cliente não consegue alterá-los lá.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local ClassConfig = require(ReplicatedStorage.Configurations.ClassConfig)
 local SessionAttributes = require(ReplicatedStorage.Shared.SessionAttributes)
+local ShopConfig = require(ReplicatedStorage.Configurations.ShopConfig)
 
 -- Equipamentos em que o tempo de quem os aciona conta. Ler um documento ou entregar uma amostra, não.
 local MACHINES = { Generator = true, Containment = true, Console = true, ExtractionPanel = true }
@@ -28,9 +30,22 @@ function ClassStats.getClass(player: Player): (string?, number)
 		(player:GetAttribute(SessionAttributes.ClassLevel) :: number?) or 0
 end
 
+-- Quanto as melhorias de uma lista separada por vírgulas multiplicam uma característica.
+function ClassStats.getUpgradeFactor(upgrades: string?, stat: string): number
+	local factor = 1
+	for _, id in if upgrades then string.split(upgrades, ",") else {} do
+		local product = ShopConfig.Products[id]
+		if product and product.Stat == stat then
+			factor *= product.Factor or 1
+		end
+	end
+	return factor
+end
+
 function ClassStats.get(player: Player, stat: string): number
 	local classId, level = ClassStats.getClass(player)
 	return ClassStats.getValue(classId, level, stat)
+		* ClassStats.getUpgradeFactor(player:GetAttribute(SessionAttributes.Upgrades) :: string?, stat)
 end
 
 -- A habilidade desta classe está fazendo efeito agora?

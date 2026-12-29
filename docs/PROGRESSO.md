@@ -17,7 +17,81 @@ Os critérios de conclusão estão na [análise técnica](ANALISE_TECNICA.md#6-c
 | 10 – Eventos e EX-027 | **Concluída** em 24/12/2026 |
 | 10B – Som e iluminação | **Concluída** em 29/12/2026 |
 | 11 – Progressão | **Concluída** em 29/12/2026 |
-| 12 a 14 | Não iniciadas |
+| 12 – Interface e áudio | **Concluída** em 29/12/2026 |
+| 13 e 14 | Não iniciadas |
+
+## Etapa 12 – Interface e áudio
+
+O som e a luz já tinham sido feitos na Etapa 10B. Aqui entraram a loja, os menus, as opções e a sinalização.
+
+### Entregue
+
+- **Loja**, no Balcão de equipamentos da base: 21 produtos em seis categorias, pagos com créditos e dados ganhos em missão.
+- **O que levar:** cada agente escolhe na base uma arma, uma defesa e dois consumíveis. O que não for usado volta ao estoque de quem embarcar.
+- **Melhorias:** cinco, permanentes e pequenas, sempre abaixo do que uma classe faz.
+- **Uniformes:** cinco, só na aparência. A cor de cada agente continua por cima.
+- **Os dez menus da especificação:**
+
+| Menu | Onde |
+|---|---|
+| Tela inicial | Ao entrar no jogo |
+| Seleção de missão e formação de grupo | Painel de missões |
+| Loja e inventário | Balcão de equipamentos |
+| Classes, progressão e estatísticas | Terminal do agente |
+| Arquivo de experimentos | Menu (tecla M) e Terminal do agente |
+| Configurações | Menu e tela inicial |
+
+- **Opções:** seis volumes, claridade, campo de visão, tamanho da interface, balanço da câmera, sensibilidade do mouse e corrida sem segurar a tecla. Guardadas com o progresso.
+- **Arquivo:** fichas das criaturas vistas e documentos lidos.
+- **Sinalizar (tecla T):** a equipe vê a marca, com o nome do que foi apontado.
+- **Como jogar** e **Créditos**, com a atribuição que a licença do modelo do Observador exige.
+- **Sons da interface:** botões, avisos, compras e sinais.
+
+### Decisões
+
+- **Equipamento é desbloqueio, consumível é estoque.** Perder uma arma cara a cada morte faria todos deixarem a deles na base.
+- **Escudo e detector ocupam o lugar da lanterna.** Levar um deles é abrir mão de luz, e não uma vantagem de graça.
+- **Quem parte sozinho continua recebendo o kit de revivificação**, que fica com um dos dois espaços de consumível. O que não couber por causa disso não sai do estoque.
+- **Nada custa Robux.** A especificação só prevê isso para aparência, e a decisão fica para a publicação.
+- **A claridade tem limite:** o máximo ajuda em um monitor escuro, mas não acende o laboratório.
+
+### Testado
+
+Em 29/12/2026, tudo sobre a versão final.
+
+| Teste | Resultado |
+|---|---|
+| Fora do Studio: unidade, posturas, eventos, som e luz | 79, 14, 16 e 7, sem falhas |
+| Fora do Studio: progressão e loja | 17 e 13, sem falhas |
+| Fora do Studio: arquivo, módulos e geração de mapas | 13, 18 e 6, sem falhas |
+| No Studio, loja, menu e opções | 13 de 13 |
+| No Studio, classes: sozinho e a dois | 15 de 15 e 7 de 7 |
+| No Studio, missão e ciclo completo | 30 de 30 e 8 de 8 |
+| No Studio, Observador e Rastejante | 17 de 17 e 10 de 10 |
+| No Studio, acontecimentos, sons e combate | 10 de 10, 12 de 12 e 14 de 14 |
+| No Studio, base e mapas sorteados | 59 de 59 e 14 de 14 |
+| No Studio, derrubado: sozinho e a dois | 5 de 5 e 8 de 8 |
+| No Studio, grupo com dois jogadores | 7 de 7 |
+| Visual | 14 telas conferidas por captura de tela |
+
+Cinco testes precisaram de mais de uma tentativa, todos com travadas do PC na hora: um da base, um do ciclo completo, dois da missão e um do Observador. Os conjuntos da base e do ciclo completo, em que a falha se repetiu, rodaram de novo e passaram inteiros de primeira.
+
+A miniatura giratória dos itens da loja entrou depois das capturas de tela e só passou pelo teste automático.
+
+### Problemas encontrados e corrigidos
+
+- Os avisos de recusa ficavam escondidos atrás das telas abertas, desde a Etapa 06.
+- Sinalizar uma criatura exigia mirar no centro exato do corpo. Agora vale o corpo inteiro.
+
+### Ainda não validado
+
+- **As opções e as compras salvas no jogo publicado.**
+- **Controle e celular:** os botões existem, mas ninguém os usou.
+- **Preços**, que são uma primeira estimativa: só jogando dá para saber.
+
+### Fora desta etapa
+
+- Rádio com voz, gravações de áudio da história e as três armas que faltam.
 
 ## Etapa 11 – Progressão
 
@@ -36,7 +110,7 @@ Como experimentar cada classe está no [guia de testes](GUIA_DE_TESTE.md).
 
 - **As classes começam bloqueadas**, e os 500 créditos iniciais pagam uma. O exemplo de dados da especificação traz as cinco no nível 1, mas o texto fala em desbloquear. Para liberar todas, basta pôr `0` no primeiro custo de `ClassConfig.Levels`.
 - **O nível não é guardado**, porque sai do XP: assim os dois nunca se contradizem.
-- **Equipamentos comprados** ficam para a loja, na Etapa 12. Até lá, os créditos servem para as classes, e o perfil não tem campos vazios à espera dela.
+- **Equipamentos comprados** ficaram para a loja, na Etapa 12.
 - **Quem é da equipe e quem fez:** objetivos e retirada pagam conforme o jogador terminou (retirado, tudo; eliminado ou deixado para trás, metade) e quanto tempo esteve presente. Amostras, documentos e socorros são de quem os fez, por inteiro.
 - **Quem sai antes do fim não recebe** a missão.
 - **Se o progresso não puder ser lido**, o jogador é avisado e joga com um provisório, que nunca é gravado por cima do verdadeiro.

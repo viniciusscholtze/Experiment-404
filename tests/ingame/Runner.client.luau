@@ -18,6 +18,10 @@ end)
 
 Session.waitForServer()
 task.wait(3)
+-- A tela inicial cobre a base e prende os controles.
+local TitleController = require(clientController.Controllers.TitleController)
+script:SetAttribute("SawTitle", TitleController.isOpen())
+TitleController.close()
 print("[TESTE] início")
 local stages = script.Parent:WaitForChild("Stages"):GetChildren()
 table.sort(stages, function(a, b)

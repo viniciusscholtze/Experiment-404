@@ -8,12 +8,17 @@
 	As funções que podem recusar retornam o motivo, que é também uma chave de Texts.Notifications.
 ]]
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerScriptService = game:GetService("ServerScriptService")
 
 local ClassConfig = require(ReplicatedStorage.Configurations.ClassConfig)
+local DocumentConfig = require(ReplicatedStorage.Configurations.DocumentConfig)
 local EconomyConfig = require(ReplicatedStorage.Configurations.EconomyConfig)
 local ExperimentConfig = require(ReplicatedStorage.Configurations.ExperimentConfig)
 local ProfileConfig = require(ReplicatedStorage.Configurations.ProfileConfig)
 local Progression = require(ReplicatedStorage.Modules.Progression)
+local Settings = require(ReplicatedStorage.Modules.Settings)
+local ShopConfig = require(ReplicatedStorage.Configurations.ShopConfig)
+local ShopRules = require(ServerScriptService.Rules.ShopRules)
 
 local ProfileRules = {}
 
@@ -33,8 +38,17 @@ export type Profile = {
 	-- Nível de cada classe desbloqueada.
 	Classes: { [string]: number },
 	SelectedClass: string?,
+	-- Os quatro da loja (ver ShopRules).
+	UnlockedEquipment: { string },
+	Inventory: { [string]: number },
+	Loadout: { string },
+	Suit: string,
 	DiscoveredExperiments: { string },
+	-- Documentos já lidos em alguma missão.
+	DiscoveredDocuments: { string },
 	Statistics: Statistics,
+	-- Opções diferentes do padrão.
+	Settings: Settings.Values,
 	-- Missões já pagas, da mais antiga para a mais nova.
 	Claims: { string },
 }
@@ -56,7 +70,12 @@ function ProfileRules.create(): Profile
 		ResearchData = 0,
 		Classes = {},
 		SelectedClass = nil,
+		UnlockedEquipment = {},
+		Inventory = {},
+		Loadout = table.clone(ShopConfig.InitialLoadout),
+		Suit = ShopConfig.InitialSuit,
 		DiscoveredExperiments = {},
+		DiscoveredDocuments = {},
 		Statistics = {
 			MissionsPlayed = 0,
 			MissionsCompleted = 0,
@@ -64,6 +83,7 @@ function ProfileRules.create(): Profile
 			PlayersRevived = 0,
 			ExperimentsEncountered = 0,
 		},
+		Settings = {},
 		Claims = {},
 	}
 end
@@ -107,6 +127,11 @@ function ProfileRules.sanitize(raw: any): Profile
 	if type(raw.SelectedClass) == "string" and profile.Classes[raw.SelectedClass] then
 		profile.SelectedClass = raw.SelectedClass
 	end
+	ShopRules.sanitize(profile, raw)
+	profile.Settings = Settings.sanitize(raw.Settings)
+	profile.DiscoveredDocuments = toList(raw.DiscoveredDocuments, function(id)
+		return DocumentConfig[id] ~= nil
+	end)
 	profile.DiscoveredExperiments = toList(raw.DiscoveredExperiments, function(id)
 		return ExperimentConfig.Experiments[id] ~= nil
 	end)
@@ -188,9 +213,19 @@ export type Gains = {
 	Credits: number,
 	XP: number,
 	ResearchData: number,
+	-- Criaturas e documentos novos.
 	Discoveries: { string },
+	Documents: { string }?,
 	Statistics: { [string]: number },
 }
+
+local function addNew(list: { string }, ids: { string })
+	for _, id in ids do
+		if not table.find(list, id) then
+			table.insert(list, id)
+		end
+	end
+end
 
 -- Paga uma missão. Retorna false se ela já tinha sido paga.
 function ProfileRules.claimReward(profile: Profile, claimId: string, gains: Gains): boolean
@@ -204,11 +239,8 @@ function ProfileRules.claimReward(profile: Profile, claimId: string, gains: Gain
 	profile.Credits = math.min(profile.Credits + gains.Credits, MAX_AMOUNT)
 	profile.XP = math.min(profile.XP + gains.XP, MAX_AMOUNT)
 	profile.ResearchData = math.min(profile.ResearchData + gains.ResearchData, MAX_AMOUNT)
-	for _, id in gains.Discoveries do
-		if not table.find(profile.DiscoveredExperiments, id) then
-			table.insert(profile.DiscoveredExperiments, id)
-		end
-	end
+	addNew(profile.DiscoveredExperiments, gains.Discoveries)
+	addNew(profile.DiscoveredDocuments, gains.Documents or {})
 	for name, amount in gains.Statistics do
 		(profile.Statistics :: any)[name] += amount
 	end

@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 
 local CameraConfig = require(ReplicatedStorage.Configurations.CameraConfig)
 local Life = require(script.Parent.Parent.Core.Life)
+local Preferences = require(script.Parent.Parent.Core.Preferences)
 local SessionAttributes = require(ReplicatedStorage.Shared.SessionAttributes)
 
 -- A câmera de quem foi derrubado fica rente ao chão.
@@ -28,7 +29,7 @@ local function damp(response: number, dt: number): number
 end
 
 local function getBobOffset(humanoid: Humanoid, root: BasePart, dt: number): Vector3
-	if GuiService.ReducedMotionEnabled or humanoid.FloorMaterial == Enum.Material.Air then
+	if GuiService.ReducedMotionEnabled or not Preferences.isOn("HeadBob") or humanoid.FloorMaterial == Enum.Material.Air then
 		return Vector3.zero
 	end
 	local velocity = root.AssemblyLinearVelocity
@@ -59,7 +60,7 @@ local function step(dt: number)
 
 	local isSprinting = localPlayer:GetAttribute(SessionAttributes.IsSprinting) == true
 		and not GuiService.ReducedMotionEnabled
-	local targetFov = if isSprinting then CameraConfig.SprintFieldOfView else CameraConfig.FieldOfView
+	local targetFov = Preferences.get("FieldOfView") + if isSprinting then CameraConfig.SprintExtraView else 0
 	camera.FieldOfView += (targetFov - camera.FieldOfView) * damp(CameraConfig.FieldOfViewResponse, dt)
 end
 

@@ -28,8 +28,8 @@ local TICK_SECONDS = 0.5
 -- O que cabe na tela de quem olha, em graus.
 local VIEW_ANGLE = 80
 
--- Seen: as criaturas que ele viu nesta missão, novas ou não.
-type Record = { Deeds: RewardRules.Deeds, Seen: { [string]: boolean } }
+-- Seen: as criaturas que ele viu nesta missão, novas ou não. Read: os documentos que leu.
+type Record = { Deeds: RewardRules.Deeds, Seen: { [string]: boolean }, Read: { string } }
 
 -- O que um jogador recebeu, para a tela de resultados.
 export type Payment = { Reward: RewardRules.Reward, XPBefore: number, XPAfter: number }
@@ -43,7 +43,7 @@ local claimId: string? = nil
 local function getRecord(player: Player): Record
 	local record = records[player.UserId]
 	if not record then
-		record = { Deeds = RewardRules.newDeeds(), Seen = {} }
+		record = { Deeds = RewardRules.newDeeds(), Seen = {}, Read = {} }
 		records[player.UserId] = record
 	end
 	return record
@@ -151,6 +151,7 @@ function EconomyService.settle(ending: Ending): { [Player]: Payment }
 				XP = reward.XP,
 				ResearchData = reward.ResearchData,
 				Discoveries = deeds.Discoveries,
+				Documents = record.Read,
 				Statistics = {
 					MissionsPlayed = 1,
 					MissionsCompleted = if ending.IsSuccess then 1 else 0,
@@ -184,6 +185,13 @@ end
 function EconomyService.Init()
 	ObjectiveService.Contributed:connect(function(player: Player, what: string)
 		note(player, if what == "Sample" then "Samples" else "Documents", 1)
+	end)
+	-- Ler vale para o arquivo de quem leu, mesmo que um colega já tenha contado o documento.
+	ObjectiveService.DocumentRead:connect(function(player: Player, id: string)
+		local read = getRecord(player).Read
+		if claimId and not table.find(read, id) then
+			table.insert(read, id)
+		end
 	end)
 	AbilityService.Helped:connect(function(player: Player, count: number)
 		note(player, "Helps", count)

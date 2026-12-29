@@ -11,6 +11,7 @@
 	  lune run tools/build-variant sound     build/TesteSom.rbxl: sons e iluminação
 	  lune run tools/build-variant combat    build/TesteCombate.rbxl: armas e equipamentos
 	  lune run tools/build-variant progress  build/TesteProgresso.rbxl: classes, habilidades e recompensas
+	  lune run tools/build-variant shop      build/TesteLoja.rbxl: loja, menu, opções e sinalização
 	  lune run tools/build-variant lab       build/Laboratorio.rbxl: o laboratório, para jogar com F5
 	  lune run tools/build-variant tour      build/VisualLaboratorio.rbxl: para em cada sala
 	  lune run tools/build-variant solo      build/TesteSozinho.rbxl: derrubado sem equipe
@@ -46,6 +47,8 @@ local VARIANTS = {
 	missiontour = { Output = "build/VisualMissao.rbxl", Role = "Lobby", IsQuick = true, Stages = { "MissionTour" } },
 	flow = { Output = "build/TesteCiclo.rbxl", Role = "Lobby", IsQuick = true, Stages = { "Stage06" } },
 	progresstour = { Output = "build/VisualProgresso.rbxl", Role = "Lobby", IsQuick = true, Stages = { "ProgressTour" } },
+	shoptour = { Output = "build/VisualLoja.rbxl", Role = "Lobby", IsQuick = true, Stages = { "ShopTour" } },
+	shop = { Output = "build/TesteLoja.rbxl", Role = "Lobby", IsQuick = true, Stages = { "Stage12" } },
 	progress = { Output = "build/TesteProgresso.rbxl", Role = "Lobby", IsQuick = true, Stages = { "Stage11" } },
 	mission = {
 		Output = "build/TesteMission.rbxl",

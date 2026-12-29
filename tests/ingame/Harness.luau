@@ -165,6 +165,30 @@ function Harness.trigger(prompt: ProximityPrompt, seconds: number?)
 	prompt:InputHoldEnd()
 end
 
+function Harness.hasText(root: Instance, text: string): boolean
+	for _, descendant in root:GetDescendants() do
+		if (descendant:IsA("TextLabel") or descendant:IsA("TextButton")) and string.find(descendant.Text, text, 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Nenhum texto cortado e nada para fora do painel.
+function Harness.checkLayout(gui: Instance, name: string)
+	local body = gui:FindFirstChild("Body", true) :: Frame
+	local bottom, right = body.AbsolutePosition.Y + body.AbsoluteSize.Y, body.AbsolutePosition.X + body.AbsoluteSize.X
+	for _, descendant in body:GetDescendants() do
+		if (descendant:IsA("TextLabel") or descendant:IsA("TextButton")) and descendant.Text ~= "" then
+			assert(descendant.TextFits, `{name}: "{descendant.Text}" não cabe`)
+			local farX = descendant.AbsolutePosition.X + descendant.AbsoluteSize.X
+			local farY = descendant.AbsolutePosition.Y + descendant.AbsoluteSize.Y
+			assert(farY <= bottom + 4, `{name}: "{descendant.Text}" passa {math.round(farY - bottom)} px do fim`)
+			assert(farX <= right + 4, `{name}: "{descendant.Text}" passa {math.round(farX - right)} px do lado`)
+		end
+	end
+end
+
 function Harness.summary(): string
 	return `fim: {passed} passaram, {failed} falharam`
 end

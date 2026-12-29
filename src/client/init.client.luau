@@ -17,6 +17,9 @@ Session.waitForServer()
 local Controllers = script.Controllers
 
 Lifecycle.run({
+	-- Os dois primeiros: os outros leem as opções ao se montarem.
+	{ Name = "Profile", Module = require(script.Core.Profile) },
+	{ Name = "Preferences", Module = require(script.Core.Preferences) },
 	{ Name = "MovementController", Module = require(Controllers.MovementController) },
 	{ Name = "CameraController", Module = require(Controllers.CameraController) },
 	{ Name = "HudController", Module = require(Controllers.HudController) },
@@ -40,17 +43,23 @@ Lifecycle.run({
 	{ Name = "AgentPoseController", Module = require(Controllers.AgentPoseController) },
 	{ Name = "TeamController", Module = require(Controllers.TeamController) },
 	{ Name = "SpectatorController", Module = require(Controllers.SpectatorController) },
-	{ Name = "Profile", Module = require(script.Core.Profile) },
+	{ Name = "SettingsController", Module = require(Controllers.SettingsController) },
+	{ Name = "InfoController", Module = require(Controllers.InfoController) },
+	{ Name = "ArchiveController", Module = require(Controllers.ArchiveController) },
 	{ Name = "AgentController", Module = require(Controllers.AgentController) },
+	{ Name = "ShopController", Module = require(Controllers.ShopController) },
 	{ Name = "RevealController", Module = require(Controllers.RevealController) },
 	{ Name = "AbilityController", Module = require(Controllers.AbilityController) },
 	{ Name = "PartyController", Module = require(Controllers.PartyController) },
+	{ Name = "PingController", Module = require(Controllers.PingController) },
+	{ Name = "MenuController", Module = require(Controllers.MenuController) },
 	{ Name = "ObjectivesController", Module = require(Controllers.ObjectivesController) },
 	{ Name = "EventsController", Module = require(Controllers.EventsController) },
 	{ Name = "DocumentController", Module = require(Controllers.DocumentController) },
 	{ Name = "ConsoleController", Module = require(Controllers.ConsoleController) },
 	{ Name = "ResultsController", Module = require(Controllers.ResultsController) },
 	{ Name = "LoadingController", Module = require(Controllers.LoadingController) },
+	{ Name = "TitleController", Module = require(Controllers.TitleController) },
 })
 
 Network.fire("ClientReady")

@@ -2,7 +2,8 @@
 --[[
 	O uniforme da A.R.C. sobre o avatar de cada jogador. Tira roupas e enfeites do corpo, deixa rosto,
 	cabelo e chapéu, tinge o corpo e solda colete, ombreiras, mochila e proteções, medidos por cada parte
-	do corpo: servem em avatares de qualquer tamanho. A cor e o número diferenciam os colegas.
+	do corpo: servem em avatares de qualquer tamanho. A cor e o número diferenciam os colegas; o tecido é o
+	uniforme que cada um escolheu na loja.
 ]]
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -120,10 +121,10 @@ local function isStreetwear(child: Instance): boolean
 		or (child:IsA("Accessory") and not isKept(child))
 end
 
-local function paint(part: BasePart, color: Color3)
+local function paint(part: BasePart, color: Color3, isFabric: boolean)
 	part.Color = color
 	-- Com material plástico, o Roblox pinta o corpo todo de uma cor só e ignora a de cada parte.
-	part.Material = if color == AgentConfig.Suit then Enum.Material.Leather else Enum.Material.Rubber
+	part.Material = if isFabric then Enum.Material.Leather else Enum.Material.Rubber
 	if part:IsA("MeshPart") then
 		part.TextureID = ""
 	end
@@ -133,13 +134,14 @@ local function paint(part: BasePart, color: Color3)
 	end
 end
 
-local function getBodyColor(name: string): Color3?
+-- O tom do uniforme em cada parte do corpo; nil na cabeça.
+local function getBodyTone(name: string): ("Glove" | "Armor" | "Suit")?
 	if string.find(name, "Hand") then
-		return AgentConfig.Glove
+		return "Glove"
 	elseif string.find(name, "Foot") then
-		return AgentConfig.Armor
+		return "Armor"
 	elseif string.find(name, "Torso") or string.find(name, "Arm") or string.find(name, "Leg") then
-		return AgentConfig.Suit
+		return "Suit"
 	end
 	return nil
 end
@@ -202,7 +204,7 @@ local function measure(character: Model, body: BasePart): (CFrame, Vector3)
 		Vector3.new(thickness, math.max(length, body.Size.Y * 0.7), thickness)
 end
 
-local function addPiece(character: Model, folder: Folder, body: BasePart, piece: Piece, number: number)
+local function addPiece(character: Model, folder: Folder, body: BasePart, piece: Piece, number: number, suit: AgentConfig.Suit)
 	local accent = AgentConfig.getColor(number)
 	local frame, size = measure(character, body)
 	local place = frame * CFrame.new(size * piece.Offset)
@@ -210,7 +212,7 @@ local function addPiece(character: Model, folder: Folder, body: BasePart, piece:
 	part.Name = piece.Part
 	part.Size = size * piece.Size
 	part.CFrame = body.CFrame * place
-	part.Color = if piece.Tone == "Accent" then accent else (AgentConfig :: any)[piece.Tone]
+	part.Color = if piece.Tone == "Accent" then accent else (suit :: any)[piece.Tone]
 	part.Material = piece.Material or Enum.Material.SmoothPlastic
 	part.CanCollide = false
 	part.CanQuery = false
@@ -228,8 +230,9 @@ local function addPiece(character: Model, folder: Folder, body: BasePart, piece:
 	part.Parent = folder
 end
 
--- Veste um personagem. Pode ser chamado de novo: troca o uniforme anterior.
-function UniformService.dress(character: Model, number: number)
+-- Veste um personagem. Pode ser chamado de novo: troca o uniforme anterior. Sem suitId, o padrão.
+function UniformService.dress(character: Model, number: number, suitId: string?)
+	local suit = AgentConfig.getSuit(suitId)
 	local previous = character:FindFirstChild(FOLDER_NAME)
 	if previous then
 		previous:Destroy()
@@ -238,9 +241,9 @@ function UniformService.dress(character: Model, number: number)
 		if isStreetwear(child) or child:IsA("BodyColors") then
 			child:Destroy()
 		elseif child:IsA("BasePart") then
-			local color = getBodyColor(child.Name)
-			if color then
-				paint(child, color)
+			local tone = getBodyTone(child.Name)
+			if tone then
+				paint(child, (suit :: any)[tone], tone == "Suit")
 			end
 		end
 	end
@@ -249,10 +252,18 @@ function UniformService.dress(character: Model, number: number)
 	for _, piece in PIECES do
 		local body = character:FindFirstChild(piece.Part)
 		if body and body:IsA("BasePart") then
-			addPiece(character, folder, body, piece, number)
+			addPiece(character, folder, body, piece, number, suit)
 		end
 	end
 	folder.Parent = character
+end
+
+local function dressAs(player: Player, character: Model)
+	UniformService.dress(
+		character,
+		player:GetAttribute(SessionAttributes.AgentNumber) :: number,
+		player:GetAttribute(SessionAttributes.Suit) :: string?
+	)
 end
 
 local function onCharacterAdded(player: Player, character: Model)
@@ -263,7 +274,7 @@ local function onCharacterAdded(player: Player, character: Model)
 			task.defer(child.Destroy, child)
 		end
 	end)
-	UniformService.dress(character, player:GetAttribute(SessionAttributes.AgentNumber) :: number)
+	dressAs(player, character)
 end
 
 local function onPlayerAdded(player: Player)
@@ -276,7 +287,13 @@ local function onPlayerAdded(player: Player)
 	end)
 	-- A aparência troca as partes do corpo e desfaz as soldas: veste de novo.
 	player.CharacterAppearanceLoaded:Connect(function(character)
-		UniformService.dress(character, player:GetAttribute(SessionAttributes.AgentNumber) :: number)
+		dressAs(player, character)
+	end)
+	-- Trocou na loja, ou o progresso terminou de carregar com o personagem já em campo.
+	player:GetAttributeChangedSignal(SessionAttributes.Suit):Connect(function()
+		if player.Character then
+			dressAs(player, player.Character)
+		end
 	end)
 	if player.Character then
 		onCharacterAdded(player, player.Character)

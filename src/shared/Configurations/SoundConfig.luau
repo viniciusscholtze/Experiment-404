@@ -116,12 +116,16 @@ local Sounds: { [string]: Sound } = {
 	Paper = { Takes = { take(9125633461, 7, 0.45) }, Group = "Interface", Volume = 0.35 },
 	ConsoleBeep = { Takes = { take(9113880475, 47) }, Group = "Interface", Volume = 0.3 },
 	DetectorPing = { Takes = { take(9113880475, 47) }, Group = "Interface", Volume = 0.2 },
+	Click = { Takes = { take(9114480853, 32) }, Group = "Interface", Volume = 0.2, Speed = 1.2, Spread = 0.03 },
+	Notice = { Takes = { take(9113880475, 47) }, Group = "Interface", Volume = 0.12, Speed = 1.25 },
+	Purchase = { Takes = { take(9113880400, 47) }, Group = "Interface", Volume = 0.4, Speed = 1.25 },
+	Ping = { Takes = { take(9113880475, 47) }, Group = "Interface", Volume = 0.35, Speed = 1.7 },
 	PickUp = { Takes = { take(9113260699, 153, 0.3) }, Group = "Interface", Volume = 0.35, Speed = 1.3 },
 }
 
 return table.freeze({
 	Sounds = Sounds,
-	-- O volume de cada grupo, para as opções de áudio da Etapa 12.
+	-- O volume de cada grupo, que as opções do jogador reduzem (SettingsConfig).
 	Groups = table.freeze({ Agents = 1, Creatures = 1, World = 1, Ambience = 0.9, Interface = 0.9 }) :: { [string]: number },
 	-- O eco: corredores longos na missão, uma sala comum na base.
 	Reverb = table.freeze({ Mission = Enum.ReverbType.Hallway, Lobby = Enum.ReverbType.Room }),

@@ -1067,7 +1067,7 @@ test("toda arma, bateria e item inicial aponta para itens e ruídos que existem"
 	for itemId, battery in EquipmentConfig.Batteries do
 		assert(ItemConfig[itemId].IsBattery and battery.MinToStart < ItemConfig[itemId].Charges, itemId)
 	end
-	for _, itemId in MissionConfig.StartingItems do
+	for _, itemId in load("src/shared/Configurations/ShopConfig.luau").InitialLoadout do
 		assert(ItemConfig[itemId], itemId)
 	end
 end)

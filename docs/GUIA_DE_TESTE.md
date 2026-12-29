@@ -1,10 +1,26 @@
-# Guia de testes – Etapas 10, 10B e 11
+# Guia de testes – Etapas 10 a 12
 
-O que mudou, como jogar e o que conferir. Versão 0.11.0, de 29/12/2026. **Jogue com fones de ouvido:** o som agora diz de onde vem o perigo.
+O que mudou, como jogar e o que conferir. Versão 0.12.0, de 29/12/2026. **Jogue com fones de ouvido:** o som agora diz de onde vem o perigo.
 
 ## 1. O que mudou
 
-### Classes, níveis e recompensas (novo)
+### Loja e equipamento (novo, Etapa 12)
+
+- **Balcão de equipamentos**, na base: a tela **verde**, do outro lado do painel de missões. Também abre pelo menu e pela tela do grupo.
+- **Armas, escudo e detector** se compram uma vez e são seus para sempre.
+- **Kits, cargas e dispositivos** se compram por unidade. Os que você leva e não usa **voltam ao estoque** se você embarcar com eles. Se cair ou ficar para trás, perde.
+- A faixa de baixo mostra **o que você leva** para a próxima missão. Escudo e detector ocupam o lugar da lanterna: é uma escolha.
+- **Melhorias** são pequenas vantagens permanentes. **Aparência** são uniformes, que só mudam a cor.
+
+### Menu, opções e arquivo (novo, Etapa 12)
+
+- **Tela inicial** ao entrar no jogo.
+- **Menu na tecla M**, também durante a missão. O jogo não para enquanto ele está aberto.
+- **Opções:** seis volumes, claridade, campo de visão, tamanho da interface, balanço da câmera, sensibilidade do mouse e correr sem segurar a tecla. Ficam guardadas com o progresso.
+- **Arquivo:** a ficha completa de cada criatura que você já viu, com o ponto fraco, e os documentos que já leu.
+- **Sinalizar, na tecla T:** marca para a equipe o que está na sua mira, com o nome do item, do equipamento, ou **Perigo** se for uma criatura.
+
+### Classes, níveis e recompensas
 
 - **Terminal do agente**, na base: a tela amarela, ao lado do painel de missões. Mostra nível, créditos, criaturas registradas e as cinco classes.
 - Você começa com **500 créditos**, que pagam **uma classe**. As outras se compram com o que você ganhar.
@@ -76,6 +92,8 @@ O primeiro vem entre 60 e 90 segundos do início da missão. Depois, um a cada 4
 | E | Interagir (segurar quando pedido) |
 | F | Lanterna |
 | Q | Habilidade da classe |
+| T | Sinalizar para a equipe |
+| M | Menu |
 | 1 a 5, clique | Escolher e usar o item |
 | R, G | Recarregar, largar |
 | / | Escrever no chat |
@@ -101,6 +119,17 @@ Se um comando não fizer nada, a combinação é proibida pelas regras (por exem
 ## 3. O que testar
 
 Marque o que funcionou e me diga o que estranhou.
+
+### Loja, menu e opções
+
+- [ ] Dá para entender, sem ajuda, a diferença entre comprar e levar?
+- [ ] Os preços parecem justos? Use `/creditos 5000`, `/dados 50` e `/xp 2500` para experimentar tudo.
+- [ ] Começar com o rifle ou com o escudo deixa a missão **fácil demais**?
+- [ ] A claridade no máximo tira o medo? No mínimo, dá para jogar?
+- [ ] A sensibilidade do mouse nas opções muda a câmera como você espera?
+- [ ] Com o volume das criaturas mais baixo, o resto continua igual?
+- [ ] A tecla T é boa para sinalizar? A marca ajuda ou polui a tela?
+- [ ] O clique dos botões e o som dos avisos incomodam?
 
 ### Classes e recompensas
 
@@ -154,22 +183,24 @@ Marque o que funcionou e me diga o que estranhou.
 Estes não foram testados por aqui:
 
 - [ ] Com amigos, de 3 a 6 jogadores.
-- [ ] **O progresso salvo de verdade**, no jogo publicado: compre uma classe, saia, entre de novo e veja se ela continua lá.
+- [ ] **O progresso salvo de verdade**, no jogo publicado: compre uma classe e um equipamento, mude uma opção, saia, entre de novo e veja se tudo continua lá.
 - [ ] O jogo publicado: a viagem da base para a missão, e se o Observador aparece. O passo a passo está em [PUBLICACAO.md](PUBLICACAO.md).
 - [ ] Controle e celular.
 
 ## 4. O que ainda não tem
 
-- **Loja de equipamentos e personalização**, na Etapa 12. Por enquanto, os créditos servem para as classes.
-- **Opções de volume**, na Etapa 12.
+- Três das cinco armas da especificação: tranquilizante, eletromagnética e de pulso.
+- Rádio com voz e gravações de áudio da história.
+- Compras com Robux: a especificação só as prevê para aparência, e nada disso foi feito.
 
 ## 5. O que já foi testado aqui
 
-Todos os testes automáticos passaram, sobre a versão que está em `build`:
+Todos os testes automáticos passaram, sobre a versão que está em `build`. Cinco deles precisaram de mais de uma tentativa, com o PC travando na hora:
 
 | Teste | Resultado |
 |---|---|
-| Fora do Studio: 8 grupos de testes | 170 testes, sem falhas |
+| Fora do Studio: 9 grupos de testes | 183 testes, sem falhas |
+| No Studio, loja, menu e opções | 13 de 13 |
 | No Studio, classes: sozinho e a dois | 15 de 15 e 7 de 7 |
 | No Studio, missão e ciclo completo | 30 de 30 e 8 de 8 |
 | No Studio, Observador e Rastejante | 17 de 17 e 10 de 10 |

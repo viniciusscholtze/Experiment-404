@@ -76,6 +76,8 @@ end
 function MissionTeleport.sendToBase(players: { Player }): boolean
 	local options = Instance.new("TeleportOptions")
 	options.ForcePublicServer = true
+	-- Só para a tela inicial não aparecer de novo: passa pelo cliente e não vale para mais nada.
+	options:SetTeleportData({ IsReturning = true })
 	return (attempt("teletransporte para a base", function()
 		return TeleportService:TeleportAsync(game.PlaceId, players, options)
 	end))

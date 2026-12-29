@@ -4,12 +4,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Create = require(script.Parent.Create)
 local ItemModels = require(ReplicatedStorage.Modules.ItemModels)
+local ItemView = require(script.Parent.ItemView)
 local Panel = require(script.Parent.Panel)
 local Theme = require(script.Parent.Theme)
 
 local SIZE = 66
-local FRONT_VIEW = CFrame.Angles(math.rad(-20), math.rad(30), 0)
-local SIDE_VIEW = CFrame.Angles(math.rad(-10), math.rad(75), 0)
 
 local ItemSlot = {}
 ItemSlot.__index = ItemSlot
@@ -29,13 +28,7 @@ function ItemSlot.new(index: number, category: string): ItemSlot
 		TextColor3 = Theme.LightMuted,
 		Text = category,
 	})
-	local viewport = Create("ViewportFrame", {
-		Name = "Item",
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		Ambient = Color3.fromRGB(170, 180, 180),
-		LightDirection = Vector3.new(-1, -1.5, -1),
-	})
+	local viewport = ItemView.new(UDim2.fromScale(1, 1))
 	local stroke = Panel.stroke(Theme.Light, 0.8)
 	local chargeLabel = Create("TextLabel", {
 		Name = "Charge",
@@ -92,21 +85,8 @@ function ItemSlot.setItem(self: ItemSlot, itemId: string?)
 		return
 	end
 	self._itemId = itemId
-	self._viewport:ClearAllChildren()
 	self._category.Visible = itemId == nil
-	if not itemId then
-		return
-	end
-	local model = ItemModels.clone(itemId)
-	local center, size = model:GetBoundingBox()
-	model.Parent = self._viewport
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 30
-	-- Um item comprido, como uma arma, é visto de lado.
-	local angle = if size.Z > size.X * 1.5 then SIDE_VIEW else FRONT_VIEW
-	camera.CFrame = center * angle:Inverse() * CFrame.new(0, 0, size.Magnitude * 2)
-	camera.Parent = self._viewport
-	self._viewport.CurrentCamera = camera
+	ItemView.show(self._viewport, if itemId then ItemModels.cloneForDisplay(itemId) else nil)
 end
 
 -- A carga em texto; vazio, nada aparece.

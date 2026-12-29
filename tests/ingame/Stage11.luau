@@ -18,6 +18,7 @@ local RevealController = require(clientController.Controllers.RevealController)
 local Screen = require(clientController.UI.Screen)
 
 local test, equal, waitUntil = Harness.test, Harness.equal, Harness.waitUntil
+local hasText, checkLayout = Harness.hasText, Harness.checkLayout
 local player = Players.LocalPlayer
 local playerGui = player.PlayerGui
 local state = ReplicatedStorage.SessionState
@@ -54,30 +55,6 @@ local function waitForCharacter()
 		local position = player.Character.HumanoidRootPart.Position
 		return command("Teleport", position.X, position.Z)
 	end, 15)
-end
-
-local function hasText(root: Instance, text: string): boolean
-	for _, descendant in root:GetDescendants() do
-		if (descendant:IsA("TextLabel") or descendant:IsA("TextButton")) and string.find(descendant.Text, text, 1, true) then
-			return true
-		end
-	end
-	return false
-end
-
--- Nenhum texto cortado e nada para fora do painel.
-local function checkLayout(gui: Instance, name: string)
-	local body = gui:FindFirstChild("Body", true) :: Frame
-	local bottom, right = body.AbsolutePosition.Y + body.AbsoluteSize.Y, body.AbsolutePosition.X + body.AbsoluteSize.X
-	for _, descendant in body:GetDescendants() do
-		if (descendant:IsA("TextLabel") or descendant:IsA("TextButton")) and descendant.Text ~= "" then
-			assert(descendant.TextFits, `{name}: "{descendant.Text}" não cabe`)
-			local farX = descendant.AbsolutePosition.X + descendant.AbsoluteSize.X
-			local farY = descendant.AbsolutePosition.Y + descendant.AbsoluteSize.Y
-			assert(farY <= bottom + 4, `{name}: "{descendant.Text}" passa {math.round(farY - bottom)} px do fim`)
-			assert(farX <= right + 4, `{name}: "{descendant.Text}" passa {math.round(farX - right)} px do lado`)
-		end
-	end
 end
 
 -- Há uma marca com este texto sobre o mundo?

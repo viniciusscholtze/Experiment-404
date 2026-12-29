@@ -69,6 +69,12 @@ Quando o perfil não pode ser lido, o jogador usa um provisório que nunca é gr
 ### Classe lida por atributos
 O que a classe muda é consultado por `ClassStats`, que lê os atributos do `Player`, no servidor e no cliente. Combate, interações, vida e ruído perguntam a ele e não dependem do serviço de classes. O cliente usa o mesmo cálculo só para mostrar; quem decide é o servidor, com os atributos dele.
 
+### Consumível só sai do estoque dentro da missão
+Escolher um kit na base não o tira do estoque: ele só sai quando entra no inventário, dentro da missão. Se a viagem falhar, nada se perde. Ao embarcar, o servidor compara o que foi levado com o que o jogador ainda carrega e devolve a diferença, sem nunca devolver mais do que saiu.
+
+### Opções no perfil, aplicadas no cliente
+As opções são números com faixa e passo conhecidos, conferidos pelas mesmas regras nos dois lados. O servidor só as guarda; não influem em nada que ele decide. Só o que difere do padrão é gravado.
+
 ### Pastas criadas junto com o conteúdo
 Os serviços da seção 15 não existem como arquivos vazios: cada um nasce na etapa que o implementa. Também não há ScreenGuis vazias em `StarterGui`.
 
@@ -119,9 +125,9 @@ src/server/AI                 Criaturas: percepção, movimento e dutos
 src/server/Events             Um módulo por acontecimento aleatório
 src/server/Abilities          Um módulo por habilidade de classe
 src/client/init.client.luau   Ordem de inicialização do cliente
-src/client/Core               Rede, sessão, áudio e progresso recebido
+src/client/Core               Rede, sessão, áudio, opções e progresso recebido
 src/client/Controllers        Um módulo por controlador
-src/client/UI                 Componentes do HUD e telas (menus na 12)
+src/client/UI                 Componentes do HUD e das telas
 assets                        Modelos .rbxm gerados por tools/map
 tests                         Testes de unidade, do arquivo e dentro do jogo
 tools                         Verificação e execução dos testes
@@ -175,7 +181,7 @@ Etapa acrescentada a pedido em 23/12/2026; não está na especificação origina
 
 ### Etapa 10B – Som e iluminação
 
-Acrescentada em 27/12/2026, a pedido, depois de jogar: o jogo não parecia de terror. Adianta o áudio e a atmosfera que a especificação previa na Etapa 12; os menus e as opções de volume continuam lá.
+Acrescentada em 27/12/2026, a pedido, depois de jogar: o jogo não parecia de terror. Adianta o áudio e a atmosfera que a especificação previa na Etapa 12; os menus e as opções de volume ficaram lá.
 
 ### Corpo do Observador
 

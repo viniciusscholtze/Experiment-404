@@ -3,6 +3,7 @@
 	Tela com um painel no centro, que libera o mouse. Só uma fica aberta por vez. Fecha pelo botão,
 	por E ou por B no controle.
 ]]
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +30,8 @@ export type Screen = typeof(setmetatable(
 ))
 
 local current: Screen? = nil
+-- A tela inicial está à frente do jogo: vale como uma tela aberta, mas outras abrem por cima dela.
+local isHeld = false
 
 function Screen.new(name: string, title: string, width: number, height: number): Screen
 	local onClose: () -> ()
@@ -100,7 +103,24 @@ function Screen.new(name: string, title: string, width: number, height: number):
 end
 
 function Screen.isAnyOpen(): boolean
+	return current ~= nil or isHeld
+end
+
+-- Só os painéis, sem contar a tela inicial.
+function Screen.isPanelOpen(): boolean
 	return current ~= nil
+end
+
+function Screen.setHeld(isOn: boolean)
+	isHeld = isOn
+	ProximityPromptService.Enabled = not Screen.isAnyOpen()
+end
+
+-- No controle não há ponteiro: a seleção começa no primeiro botão do painel.
+function Screen.selectFirst(root: Instance)
+	if UserInputService:GetLastInputType() == Enum.UserInputType.Gamepad1 then
+		GuiService:Select(root)
+	end
 end
 
 function Screen.setTitle(self: Screen, title: string)
@@ -115,7 +135,7 @@ function Screen.close(self: Screen)
 	if current == self then
 		current = nil
 		self._gui.Enabled = false
-		ProximityPromptService.Enabled = true
+		ProximityPromptService.Enabled = not isHeld
 	end
 end
 
@@ -134,6 +154,8 @@ function Screen.open(self: Screen)
 	self._openedAt = os.clock()
 	self._gui.Enabled = true
 	ProximityPromptService.Enabled = false
+	-- Depois de a tela se desenhar.
+	task.defer(Screen.selectFirst, self.Body)
 end
 
 UserInputService.InputBegan:Connect(function(input, isHandled)

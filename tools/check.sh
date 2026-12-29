@@ -31,6 +31,7 @@ check "Posturas" "$lune" run tests/poses
 check "Eventos e Rastejante" "$lune" run tests/events
 check "Som e luz" "$lune" run tests/atmosphere
 check "Progressão" "$lune" run tests/progression
+check "Loja e opções" "$lune" run tests/shop
 check "Arquivo do jogo" "$lune" run tests/place
 check "Módulos do mapa" "$lune" run tests/modules
 check "Geração de mapas" "$lune" run tests/generation

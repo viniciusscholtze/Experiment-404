@@ -17,6 +17,8 @@ local GenerationConfig = require(ReplicatedStorage.Configurations.GenerationConf
 local InventoryConfig = require(ReplicatedStorage.Configurations.InventoryConfig)
 local MissionConfig = require(ReplicatedStorage.Configurations.MissionConfig)
 local RateLimiter = require(ReplicatedStorage.Modules.RateLimiter)
+local SettingsConfig = require(ReplicatedStorage.Configurations.SettingsConfig)
+local ShopConfig = require(ReplicatedStorage.Configurations.ShopConfig)
 local Validate = require(ReplicatedStorage.Modules.Validate)
 
 export type Kind = "ToServer" | "ToClient" | "Request"
@@ -118,6 +120,26 @@ local RemoteDefinitions: { [string]: Definition } = {
 	SelectClass = { Kind = "ToServer", Args = { Validate.oneOf(ClassConfig.Order) }, Rate = { Max = 6, Seconds = 2 } },
 	-- Desbloqueia a classe ou sobe o nível dela.
 	UpgradeClass = { Kind = "ToServer", Args = { Validate.oneOf(ClassConfig.Order) }, Rate = { Max = 4, Seconds = 2 } },
+
+	-- O jogador abriu o balcão de equipamentos.
+	OpenShop = { Kind = "ToClient" },
+	-- Compra uma unidade ou um desbloqueio: uma chave de ShopConfig.Products.
+	BuyProduct = { Kind = "ToServer", Args = { Validate.oneOf(ShopConfig.Order) }, Rate = { Max = 10, Seconds = 2 } },
+	-- Leva (true) ou deixa (false) um item na próxima missão.
+	SetLoadoutItem = {
+		Kind = "ToServer",
+		Args = { Validate.oneOf(ShopConfig.Order), Validate.boolean() },
+		Rate = { Max = 10, Seconds = 2 },
+	},
+	WearSuit = { Kind = "ToServer", Args = { Validate.oneOf(ShopConfig.Order) }, Rate = { Max = 6, Seconds = 2 } },
+	-- Guarda uma opção: uma chave de SettingsConfig.ById e o valor.
+	SetSetting = {
+		Kind = "ToServer",
+		Args = { Validate.oneOf(SettingsConfig.Ids), Validate.integer(0, SettingsConfig.LargestValue) },
+		Rate = { Max = 24, Seconds = 2 },
+	},
+	-- Sinaliza para a equipe o que está nesta direção.
+	Ping = { Kind = "ToServer", Args = { Validate.direction() }, Rate = { Max = 3, Seconds = 2 } },
 	UseAbility = { Kind = "ToServer", Args = {}, Rate = { Max = 4, Seconds = 1 } },
 	-- Alguém usou a habilidade: UserId e classe.
 	AbilityUsed = { Kind = "ToClient" },

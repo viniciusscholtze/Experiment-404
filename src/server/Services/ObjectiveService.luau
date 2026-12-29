@@ -50,6 +50,8 @@ local ObjectiveService = {
 	EquipmentUsed = Signal.new(),
 	-- Um jogador contribuiu com as próprias mãos. (player: Player, what: "Sample" | "Document")
 	Contributed = Signal.new(),
+	-- Um jogador abriu um documento, já lido por outros ou não. (player: Player, id: string)
+	DocumentRead = Signal.new(),
 }
 
 -- O objetivo que cada equipamento cumpre.
@@ -320,6 +322,7 @@ function ObjectiveService.Init()
 		actionText = Texts.Actions.Read,
 		interact = function(player, target)
 			Network.send(player, "ShowDocument", target:GetAttribute("DocumentId"))
+			ObjectiveService.DocumentRead:fire(player, target:GetAttribute("DocumentId"))
 			if not readDocuments[target] then
 				readDocuments[target] = true
 				ObjectiveService.advance("FindDocuments")

@@ -171,6 +171,10 @@ local ORDERS = {
 }
 
 Session.waitForServer()
+-- A tela inicial cobre a base e prende os controles.
+task.delay(3, function()
+	require(clientController.Controllers.TitleController).close()
+end)
 Network.on("TestOrder", function(id, name, argument)
 	local ok, result = pcall(ORDERS[name], argument)
 	Network.fire("TestReply", id, ok, string.sub(tostring(result), 1, 400))

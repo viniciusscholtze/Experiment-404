@@ -149,13 +149,14 @@ test("os corpos das criaturas se mexem: só a raiz colide, e nada está ancorado
 	end
 end)
 
-test("a base tem painel de missões e terminal do agente", function()
+test("a base tem painel de missões, terminal do agente e loja", function()
 	local terminals = {}
 	for _, target in tagged(game:GetService("Workspace"), Tags.Interactable) do
 		terminals[target:GetAttribute("InteractionType")] = true
 	end
 	assert(terminals.Terminal, "nenhum painel")
 	assert(terminals.AgentTerminal, "nenhum terminal do agente")
+	assert(terminals.ShopTerminal, "nenhuma loja")
 end)
 
 test("toda porta tem folhas que deslizam, e toda porta trancada tem um botão no mesmo canal", function()

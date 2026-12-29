@@ -6,7 +6,8 @@
 return table.freeze({
 	StoreName = "Profiles",
 	-- Aumente junto com uma conversão em ProfileRules sempre que o formato mudar.
-	Version = 1,
+	-- 2: loja, opções e documentos lidos. O que falta em um progresso da 1 começa do inicial.
+	Version = 2,
 
 	AutosaveSeconds = 120,
 	-- Um servidor que não salva há tanto tempo caiu: outro pode assumir o progresso.

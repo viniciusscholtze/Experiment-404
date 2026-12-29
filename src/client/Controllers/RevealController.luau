@@ -1,6 +1,7 @@
 --!strict
 --[[
-	Marcas sobre o mundo. As das habilidades (scanner e pulso) vêm do servidor e atravessam as paredes. As
+	Marcas sobre o mundo. As das habilidades (scanner e pulso) e as que os colegas sinalizam vêm do servidor
+	e atravessam as paredes. As
 	das passivas são deste cliente e só mostram o que está à vista: o Cientista reconhece as criaturas, e o
 	Explorador percebe os itens.
 ]]
@@ -11,9 +12,11 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local Create = require(script.Parent.Parent.UI.Create)
 local ExperimentConfig = require(ReplicatedStorage.Configurations.ExperimentConfig)
+local InterfaceSound = require(script.Parent.Parent.Core.InterfaceSound)
 local ItemConfig = require(ReplicatedStorage.Configurations.ItemConfig)
 local Life = require(script.Parent.Parent.Core.Life)
 local Network = require(script.Parent.Parent.Core.Network)
+local PingConfig = require(ReplicatedStorage.Configurations.PingConfig)
 local Sight = require(ReplicatedStorage.Modules.Sight)
 local Tags = require(ReplicatedStorage.Shared.Tags)
 local Theme = require(script.Parent.Parent.UI.Theme)
@@ -171,7 +174,12 @@ local function findItems(eye: Vector3, range: number): { Mark }
 end
 
 function RevealController.Start()
-	Network.on("Reveal", show)
+	Network.on("Reveal", function(source: string, marks: { Mark }, seconds: number?)
+		show(source, marks, seconds)
+		if string.sub(source, 1, #PingConfig.Source) == PingConfig.Source then
+			InterfaceSound.ping()
+		end
+	end)
 	while true do
 		local camera = workspace.CurrentCamera
 		local isAble = camera ~= nil and Life.getRoot(localPlayer) ~= nil and not Life.isDowned(localPlayer)

@@ -21,6 +21,7 @@ local ExtractionService = require(ServerScriptService.Services.ExtractionService
 local GenerationConfig = require(ReplicatedStorage.Configurations.GenerationConfig)
 local InventoryService = require(ServerScriptService.Services.InventoryService)
 local LifeService = require(ServerScriptService.Services.LifeService)
+local LoadoutService = require(ServerScriptService.Services.LoadoutService)
 local Log = require(ReplicatedStorage.Modules.Log)
 local MapGenerationService = require(ServerScriptService.Services.MapGenerationService)
 local MissionConfig = require(ReplicatedStorage.Configurations.MissionConfig)
@@ -29,6 +30,7 @@ local Network = require(ServerScriptService.Core.Network)
 local NoiseService = require(ServerScriptService.Services.NoiseService)
 local ObjectiveService = require(ServerScriptService.Services.ObjectiveService)
 local PowerService = require(ServerScriptService.Services.PowerService)
+local ProfileService = require(ServerScriptService.Services.ProfileService)
 local SessionAttributes = require(ReplicatedStorage.Shared.SessionAttributes)
 local SessionService = require(ServerScriptService.Services.SessionService)
 local Signal = require(ReplicatedStorage.Modules.Signal)
@@ -77,6 +79,7 @@ local function run(data: MissionTeleport.MissionData)
 	ExtractionService.reset()
 	LifeService.reset()
 	AbilityService.reset()
+	LoadoutService.reset()
 	state:SetAttribute(SessionAttributes.MissionId, data.MissionId)
 	state:SetAttribute(SessionAttributes.PhaseEndsAt, nil)
 	state:SetAttribute(SessionAttributes.MissionPhase, "Preparing")
@@ -232,19 +235,30 @@ local function getOwnMission(): MissionTeleport.MissionData
 	}
 end
 
+local function canSupply(player: Player): boolean
+	return state:GetAttribute(SessionAttributes.MissionPhase) ~= nil
+		and not supplied[player.UserId]
+		and CharacterService.getPosition(player) ~= nil
+end
+
 local function supply(player: Player)
-	if state:GetAttribute(SessionAttributes.MissionPhase) == nil or supplied[player.UserId] then
+	if not canSupply(player) then
+		return
+	end
+	-- No jogo publicado, o progresso pode chegar da base depois do personagem.
+	local profile = ProfileService.waitFor(player)
+	-- Durante a espera, muita coisa pode ter mudado.
+	if not profile or not canSupply(player) then
 		return
 	end
 	supplied[player.UserId] = true
-	for _, itemId in MissionConfig.StartingItems do
-		InventoryService.give(player, itemId)
-	end
 	if (currentTeamSize or #Players:GetPlayers()) == 1 then
 		for _, itemId in MissionConfig.SoloItems do
 			InventoryService.give(player, itemId)
 		end
 	end
+	-- Depois do kit de quem está só: ele não pode ficar sem espaço.
+	LoadoutService.give(player)
 end
 
 function MissionService.Init()

@@ -47,6 +47,9 @@ return table.freeze({
 	Level = "Level",
 	Class = "Class",
 	ClassLevel = "ClassLevel",
+	-- Melhorias compradas, separadas por vírgula, e o uniforme em uso: chaves de ShopConfig.
+	Upgrades = "Upgrades",
+	Suit = "Suit",
 	-- Quando a habilidade volta a poder ser usada e até quando faz efeito, em GetServerTimeNow().
 	AbilityReadyAt = "AbilityReadyAt",
 	AbilityEndsAt = "AbilityEndsAt",

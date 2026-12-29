@@ -11,7 +11,14 @@ export type Snapshot = {
 	ResearchData: number,
 	Classes: { [string]: number },
 	SelectedClass: string?,
+	-- Loja e equipamento: ver ShopRules.Belongings.
+	UnlockedEquipment: { string },
+	Inventory: { [string]: number },
+	Loadout: { string },
+	Suit: string,
 	DiscoveredExperiments: { string },
+	DiscoveredDocuments: { string },
+	Settings: { [string]: number },
 	Statistics: { [string]: number },
 	-- Falso para um progresso provisório, que o servidor não vai gravar.
 	IsSaved: boolean,

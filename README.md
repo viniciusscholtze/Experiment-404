@@ -45,7 +45,7 @@ Para entrar direto no laboratório, abra `build/Laboratorio.rbxl`, uma cópia qu
 |---|---|---|---|
 | Andar | WASD | Analógico | Direcional na tela |
 | Olhar | Mouse | Analógico direito | Arrastar na tela |
-| Correr (segurar) | Shift | L3 | Botão CORRER |
+| Correr (segurar, ou alternar nas opções) | Shift | L3 | Botão CORRER |
 | Pular | Espaço | A | Botão de pulo |
 | Interagir | E (segurar quando pedido) | X | Tocar no aviso |
 | Fechar uma tela | E ou o botão Fechar | B | Botão Fechar |
@@ -55,6 +55,8 @@ Para entrar direto no laboratório, abra `build/Laboratorio.rbxl`, uma cópia qu
 | Ligar a lanterna | F | Direcional para cima | Botão LANTERNA |
 | Largar item | G | B | Botão LARGAR |
 | Usar a habilidade da classe | Q | L2 | Botão HABILIDADE |
+| Sinalizar para a equipe | T ou botão do meio do mouse | Direcional para a direita | Botão SINALIZAR |
+| Abrir o menu | M | Select | Botão MENU, no alto |
 | Pedir ajuda, derrubado | H | Direcional para baixo | Botão AJUDA |
 | Trocar de colega, como espectador | Clique | R1 | Botão PRÓXIMO |
 
@@ -63,6 +65,7 @@ O código-fonte é a pasta `src`. **Alterações feitas nos scripts dentro do St
 ### Como se joga uma missão
 
 1. No **Terminal do agente** (recepção ou preparação), desbloqueie uma classe. Os créditos iniciais pagam uma. Dá para jogar sem classe, mas sem habilidade.
+   No **Balcão de equipamentos**, a tela verde do outro lado do painel, compre e escolha o que levar.
 2. Na base, use o **Painel de missões** (recepção ou sala de comando), crie um grupo, escolha a missão e o tamanho e inicie. Quem entra no grupo confirma que está pronto.
 3. A missão começa sem energia: religue o gerador.
 4. Cumpra os objetivos principais, no canto da tela. Os secundários são opcionais.
@@ -152,7 +155,7 @@ Cada jogador recebe um número, o menor livre no servidor, e a cor sai dele. Os 
 | Dispositivo de distração | Consumível | Lançado, atrai as criaturas por 10 segundos |
 | Carga de contenção, célula do rifle | Consumível | Gastas para recarregar |
 
-Os números ficam em `WeaponConfig.luau` e `EquipmentConfig.luau`; a carga inicial e o peso, em `ItemConfig.luau`; quantos aparecem no mapa, em `GenerationConfig.luau`; o que cada um leva no começo, em `MissionConfig.StartingItems`.
+Os números ficam em `WeaponConfig.luau` e `EquipmentConfig.luau`; a carga inicial e o peso, em `ItemConfig.luau`; quantos aparecem no mapa, em `GenerationConfig.luau`. O que cada um leva no começo é o que escolheu na loja.
 
 - `CombatService` recebe só a direção da mira e decide o resto. `Rules/CombatRules.luau` tem o cálculo do que o disparo acerta, testado fora do Studio.
 - `DefenseService.strike` aplica os golpes das criaturas, e é onde o escudo age. Uma criatura nunca deve chamar `CharacterService.damage` direto.
@@ -179,6 +182,30 @@ Cada classe tem cinco níveis, e o último traz um efeito a mais. Subir custa cr
 - **No Studio, o progresso fica só na memória** e some ao fechar. No jogo publicado, vai para o DataStore `Profiles`.
 
 **Testar sem juntar recursos**, só no Studio, pelo chat: `/classe medico 5` (ou `seguranca`, `cientista`, `engenheiro`, `explorador`, com o nível de 1 a 5) troca a classe na hora, mesmo na missão; `/creditos 1000`, `/xp 500` e `/dados 10` somam ao progresso.
+
+### Loja e equipamento
+
+| Tipo (`Kind`) | O que é | Exemplos |
+|---|---|---|
+| `Equipment` | Desbloqueio permanente; o agente passa a poder levar | Pistola, rifle, escudo, detector |
+| `Supply` | Unidades em estoque. Saem ao serem levadas e voltam se quem as levou embarcar com elas | Kits, cargas, distração |
+| `Upgrade` | Melhoria permanente, sempre valendo | Solas de borracha, luvas isolantes |
+| `Suit` | Uniforme; só aparência | Operação noturna, contenção |
+
+Tudo custa créditos e dados ganhos em missão. Nada é vendido por Robux.
+
+- `ShopConfig.luau` tem o catálogo e os preços. `Rules/ShopRules.luau` decide compra, estoque e o que cabe na mochila, testado fora do Studio.
+- `ShopService` atende só na base. `LoadoutService` entrega o equipamento no começo da missão e devolve ao estoque o que sobrou.
+- Uma melhoria multiplica uma característica de `ClassConfig.Neutral`, e `ClassStats` a soma ao que a classe faz.
+- **Novo produto:** um item em `ShopConfig.Products` e na `Order`. Um uniforme precisa também das cores em `AgentConfig.Suits`.
+
+### Menus e opções
+
+- `UI/Screen.luau` é a base de toda tela; `UI/Layout.luau`, `Button`, `RowButton` e `Slider`, as peças.
+- `MenuController` abre o menu (M); `TitleController`, a tela inicial, que não aparece para quem volta de uma missão.
+- `SettingsConfig.luau` lista as opções. `Core/Preferences.luau` guarda as deste jogador e avisa quando mudam; o servidor as salva com o progresso. **Nova opção:** um item na lista, o nome em `Texts.Settings.Names` e quem a aplique.
+- `ArchiveController` mostra as fichas das criaturas vistas e os documentos lidos, guardados ao fim de cada missão.
+- `PingService` acha o que o jogador aponta e manda a marca à equipe. O cliente envia só a direção.
 
 ### Derrubado, socorro e espectador
 

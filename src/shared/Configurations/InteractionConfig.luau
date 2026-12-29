@@ -19,6 +19,8 @@ local Types: { [string]: TypeConfig } = {
 	Terminal = { MaxDistance = 9, HoldSeconds = 0 },
 	-- Classe e progresso do agente, na base.
 	AgentTerminal = { MaxDistance = 9, HoldSeconds = 0 },
+	-- Loja e equipamento, na base.
+	ShopTerminal = { MaxDistance = 9, HoldSeconds = 0 },
 }
 
 return table.freeze({

@@ -1,6 +1,7 @@
 --!strict
 -- Botão de texto das telas.
 local Create = require(script.Parent.Create)
+local InterfaceSound = require(script.Parent.Parent.Core.InterfaceSound)
 local Panel = require(script.Parent.Panel)
 local Theme = require(script.Parent.Theme)
 
@@ -38,7 +39,10 @@ local function Button(options: Options): TextButton
 		),
 	})
 	if not options.IsDisabled then
-		button.Activated:Connect(options.OnActivated)
+		button.Activated:Connect(function()
+			InterfaceSound.click()
+			options.OnActivated()
+		end)
 	end
 	return button
 end

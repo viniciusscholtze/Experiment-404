@@ -19,6 +19,7 @@ local NotificationController = require(script.Parent.NotificationController)
 local Panel = require(script.Parent.Parent.UI.Panel)
 local Screen = require(script.Parent.Parent.UI.Screen)
 local SessionAttributes = require(ReplicatedStorage.Shared.SessionAttributes)
+local ShopController = require(script.Parent.ShopController)
 local Texts = require(ReplicatedStorage.Configurations.Texts)
 local Theme = require(script.Parent.Parent.UI.Theme)
 
@@ -203,7 +204,18 @@ local function drawMembers(party: Instance, members: { number }, ready: { number
 			end,
 		})
 	)
-	table.insert(children, Button({ Text = Texts.Party.ChooseClass, LayoutOrder = 21, OnActivated = AgentController.open }))
+	table.insert(
+		children,
+		Create("Frame", { Name = "Prepare", LayoutOrder = 21, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40) }, {
+			Create("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				Padding = UDim.new(0, 8),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			Button({ Text = Texts.Party.ChooseClass, Width = (COLUMN - 8) / 2, LayoutOrder = 1, OnActivated = AgentController.open }),
+			Button({ Text = Texts.Party.ChooseGear, Width = (COLUMN - 8) / 2, LayoutOrder = 2, OnActivated = ShopController.open }),
+		})
+	)
 	table.insert(children, Button({ Text = Texts.Party.Invite, LayoutOrder = 22, OnActivated = invite }))
 	table.insert(
 		children,
@@ -296,8 +308,16 @@ local function refresh()
 	end)
 end
 
-function PartyController.Start()
+function PartyController.open()
+	screen:open()
+	draw()
+end
+
+function PartyController.Init()
 	screen = Screen.new("Parties", Texts.Party.Title, 780, 520)
+end
+
+function PartyController.Start()
 	local function watch(party: Instance)
 		party.AttributeChanged:Connect(refresh)
 		refresh()
@@ -316,10 +336,7 @@ function PartyController.Start()
 	for _, player in Players:GetPlayers() do
 		watchClass(player)
 	end
-	Network.on("OpenTerminal", function()
-		screen:open()
-		draw()
-	end)
+	Network.on("OpenTerminal", PartyController.open)
 	ReplicatedStorage.SessionState
 		:GetAttributeChangedSignal(SessionAttributes.ServerRole)
 		:Connect(function()

@@ -41,6 +41,9 @@ local INSERT = CFrame.new(-0.42, -0.62, -0.1) * CFrame.Angles(math.rad(-10), 0, 
 type Group = { Parts: { BasePart }, Offsets: { CFrame } }
 type Hand = { Glove: Group, Sleeve: Group, IsLeft: boolean }
 
+-- A cor da luva em assets/Hands.rbxm (tools/map/Hands.luau).
+local GLOVE_COLOR = Color3.fromRGB(58, 64, 66)
+
 local ViewmodelController = {}
 
 local localPlayer = Players.LocalPlayer
@@ -89,10 +92,25 @@ local function place(group: Group, frame: CFrame)
 	end
 end
 
+-- Luvas e mangas da cor do uniforme escolhido. O modelo vem com as do padrão.
+local function tint(model: Model, from: Color3, to: Color3)
+	for _, part in model:GetDescendants() do
+		if part:IsA("BasePart") and part.Color == from then
+			part.Color = to
+		end
+	end
+end
+
 local function addHand(side: string, parent: Instance)
 	local source = ReplicatedStorage.Assets.Hands
 	local glove = (source:FindFirstChild(side) :: Model):Clone()
 	local sleeve = (source:FindFirstChild("Sleeve") :: Model):Clone()
+	local suitId = localPlayer:GetAttribute(SessionAttributes.Suit) :: string?
+	if suitId and suitId ~= AgentConfig.DefaultSuit then
+		local suit = AgentConfig.getSuit(suitId)
+		tint(sleeve, AgentConfig.getSuit(nil).Suit, suit.Suit)
+		tint(glove, GLOVE_COLOR, suit.Glove)
+	end
 	local band = sleeve:FindFirstChild("Band") :: BasePart
 	band.Color = AgentConfig.getColor(localPlayer:GetAttribute(SessionAttributes.AgentNumber) :: number?)
 	hands[side] = { Glove = prepare(glove, parent), Sleeve = prepare(sleeve, parent), IsLeft = side == "Left" }

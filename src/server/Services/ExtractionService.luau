@@ -26,6 +26,8 @@ local ROOM_REACH = 11.5
 local ExtractionService = {
 	-- Ao menos um jogador embarcou e a retirada partiu. (extracted: { Player })
 	Departed = Signal.new(),
+	-- Um jogador vai embarcar; ainda tem o personagem e o inventário. (player: Player)
+	Boarding = Signal.new(),
 }
 
 local state = ReplicatedStorage.SessionState
@@ -54,6 +56,7 @@ local function board(room: Model, extracted: { Player })
 		if not player:GetAttribute(SessionAttributes.IsExtracted) and isInside(player, room) then
 			player:SetAttribute(SessionAttributes.IsExtracted, true)
 			table.insert(extracted, player)
+			ExtractionService.Boarding:fire(player)
 			SpawnService.remove(player)
 		end
 	end

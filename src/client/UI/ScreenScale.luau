@@ -1,5 +1,8 @@
 --!strict
--- Ajusta o tamanho dos painéis à tela, de celulares a monitores grandes.
+-- Ajusta o tamanho dos painéis à tela, de celulares a monitores grandes, e ao que o jogador escolheu nas
+-- opções.
+local Preferences = require(script.Parent.Parent.Core.Preferences)
+
 local ScreenScale = {}
 
 local REFERENCE_HEIGHT = 900
@@ -14,7 +17,7 @@ function ScreenScale.attach(panel: GuiObject, fit: Vector2?)
 	local camera = workspace.CurrentCamera
 	local function update()
 		local view = camera.ViewportSize
-		local size = math.clamp(view.Y / REFERENCE_HEIGHT, MIN_SCALE, MAX_SCALE)
+		local size = math.clamp(view.Y / REFERENCE_HEIGHT, MIN_SCALE, MAX_SCALE) * Preferences.get("InterfaceSize") / 100
 		if fit then
 			size = math.min(size, (view.X - SIDE_ROOM * 2) / fit.X, (view.Y - TOP_ROOM * 2) / fit.Y)
 		end
@@ -23,6 +26,11 @@ function ScreenScale.attach(panel: GuiObject, fit: Vector2?)
 	end
 	update()
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(update)
+	Preferences.Changed:connect(function(id: string)
+		if id == "InterfaceSize" then
+			update()
+		end
+	end)
 	scale.Parent = panel
 end
 

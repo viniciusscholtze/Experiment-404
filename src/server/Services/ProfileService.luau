@@ -6,7 +6,7 @@
 	Se o progresso não puder ser lido, o jogador joga com um provisório, que nunca é gravado: melhor perder
 	uma partida que apagar tudo o que ele tinha.
 
-	Publica Level, Class e ClassLevel em atributos do Player; o resto vai só para o dono, em ProfileChanged.
+	Publica Level, Class, ClassLevel, Upgrades e Suit em atributos do Player; o resto vai só para o dono, em ProfileChanged.
 ]]
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
@@ -22,6 +22,7 @@ local ProfileRules = require(ServerScriptService.Rules.ProfileRules)
 local ProfileStore = require(ServerScriptService.Core.ProfileStore)
 local Progression = require(ReplicatedStorage.Modules.Progression)
 local SessionAttributes = require(ReplicatedStorage.Shared.SessionAttributes)
+local ShopRules = require(ServerScriptService.Rules.ShopRules)
 
 type Entry = {
 	Key: string,
@@ -92,6 +93,9 @@ local function publish(player: Player)
 	-- O nível primeiro: quem reage à classe já o encontra certo.
 	player:SetAttribute(SessionAttributes.ClassLevel, if classId then profile.Classes[classId] else nil)
 	player:SetAttribute(SessionAttributes.Class, classId)
+	player:SetAttribute(SessionAttributes.Suit, profile.Suit)
+	local upgrades = ShopRules.getUpgrades(profile)
+	player:SetAttribute(SessionAttributes.Upgrades, if #upgrades > 0 then table.concat(upgrades, ",") else nil)
 	if player:GetAttribute(SessionAttributes.ClientReady) then
 		Network.send(player, "ProfileChanged", {
 			XP = profile.XP,
@@ -99,7 +103,13 @@ local function publish(player: Player)
 			ResearchData = profile.ResearchData,
 			Classes = profile.Classes,
 			SelectedClass = profile.SelectedClass,
+			UnlockedEquipment = profile.UnlockedEquipment,
+			Inventory = profile.Inventory,
+			Loadout = profile.Loadout,
+			Suit = profile.Suit,
 			DiscoveredExperiments = profile.DiscoveredExperiments,
+			DiscoveredDocuments = profile.DiscoveredDocuments,
+			Settings = profile.Settings,
 			Statistics = profile.Statistics,
 			IsSaved = entry.CanSave,
 		})
@@ -166,6 +176,18 @@ end
 function ProfileService.get(player: Player): ProfileRules.Profile?
 	local entry = entries[player]
 	return if entry then entry.Profile else nil
+end
+
+-- Espera o progresso terminar de carregar. nil se o jogador saiu antes.
+function ProfileService.waitFor(player: Player): ProfileRules.Profile?
+	while player:IsDescendantOf(Players) do
+		local profile = ProfileService.get(player)
+		if profile then
+			return profile
+		end
+		task.wait(0.1)
+	end
+	return nil
 end
 
 -- Altera o progresso e publica. mutate retorna o motivo da recusa, se houver, e então não pode ter mudado

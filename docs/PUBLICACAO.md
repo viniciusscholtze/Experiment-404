@@ -28,6 +28,9 @@ A descrição do jogo precisa citar o autor do corpo do Observador, como a licen
 | Alguém não consegue viajar | O grupo continua na base e pode tentar de novo |
 | Convidar amigos | A janela de convite do Roblox abre |
 | Desbloquear uma classe, sair do jogo e entrar de novo | A classe e os créditos continuam lá |
+| Comprar um kit, levá-lo e voltar sem usar | Ele volta ao estoque; usado, não volta |
+| Mudar uma opção, sair e entrar de novo | A opção continua como você deixou |
+| Voltar de uma missão | A tela inicial não aparece de novo |
 | Terminar uma missão e voltar à base | O Terminal do agente mostra o que foi ganho, uma vez só |
 
 O progresso é salvo pelo próprio Roblox, sem nada a configurar. Se aparecer o aviso `Não foi possível ler seu progresso`, o que for ganho naquela sessão não é gravado, e o progresso antigo continua intacto.
@@ -36,4 +39,4 @@ Na primeira missão publicada, abra o **Console do desenvolvedor** (F9), aba do 
 
 ## Antes de abrir para o público
 
-Ainda não. Faltam a loja, as opções e o questionário de maturidade, previstos nas etapas seguintes.
+Ainda não. Faltam os testes com equipe completa, da Etapa 13, e o questionário de maturidade, da Etapa 14.

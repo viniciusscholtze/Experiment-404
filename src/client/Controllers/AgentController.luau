@@ -6,14 +6,17 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ArchiveController = require(script.Parent.ArchiveController)
 local Button = require(script.Parent.Parent.UI.Button)
 local ClassConfig = require(ReplicatedStorage.Configurations.ClassConfig)
 local ClassStats = require(ReplicatedStorage.Modules.ClassStats)
 local Create = require(script.Parent.Parent.UI.Create)
 local ExperimentConfig = require(ReplicatedStorage.Configurations.ExperimentConfig)
+local Layout = require(script.Parent.Parent.UI.Layout)
 local Network = require(script.Parent.Parent.Core.Network)
 local Profile = require(script.Parent.Parent.Core.Profile)
 local Progression = require(ReplicatedStorage.Modules.Progression)
+local RowButton = require(script.Parent.Parent.UI.RowButton)
 local Screen = require(script.Parent.Parent.UI.Screen)
 local SessionAttributes = require(ReplicatedStorage.Shared.SessionAttributes)
 local Texts = require(ReplicatedStorage.Configurations.Texts)
@@ -29,41 +32,10 @@ local screen: Screen.Screen
 -- A classe à mostra, que pode não ser a em uso.
 local shownClass = ClassConfig.Order[1]
 
-local function text(content: string, size: number, color: Color3, order: number): TextLabel
-	return Create("TextLabel", {
-		LayoutOrder = order,
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		FontFace = Theme.Body,
-		TextSize = size,
-		TextColor3 = color,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Text = content,
-	})
-end
-
-local function label(content: string, size: number, color: Color3, order: number): TextLabel
-	local line = text(content, size, color, order)
-	line.FontFace = Theme.Label
-	return line
-end
+local text, label, spacer = Layout.text, Layout.label, Layout.spacer
 
 local function column(name: string, x: number, width: UDim, children: { Instance })
-	table.insert(children, Create("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }))
-	Create("Frame", {
-		Name = name,
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(x, 0),
-		Size = UDim2.new(width, UDim.new(1, 0)),
-		Parent = screen.Body,
-	}, children)
-end
-
-local function spacer(height: number, order: number): Frame
-	return Create("Frame", { LayoutOrder = order, BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, height) })
+	Layout.column(screen.Body, name, x, width, children)
 end
 
 local function describe(passive: ClassConfig.Passive, value: number): string
@@ -130,6 +102,16 @@ local function drawAgent(profile: Profile.Snapshot)
 			)
 		)
 	end
+	table.insert(
+		children,
+		Button({
+			Text = Texts.Agent.OpenArchive,
+			LayoutOrder = 30,
+			OnActivated = function()
+				ArchiveController.open("Creatures")
+			end,
+		})
+	)
 	for index, statistic in Texts.Agent.StatisticNames do
 		table.insert(children, text(`{statistic.Name}: {profile.Statistics[statistic.Id] or 0}`, 17, Theme.Light, 40 + index))
 	end
@@ -149,30 +131,17 @@ local function drawClasses(profile: Profile.Snapshot, draw: () -> ())
 			then Texts.Agent.InUse
 			elseif level then string.format(Texts.Agent.ClassLevel, level)
 			else Texts.Agent.Locked
-		local button = Button({
+		local button = RowButton({
 			Text = class.Name,
+			Status = status,
 			LayoutOrder = 1 + index,
 			IsSelected = classId == shownClass,
+			IsMuted = not level,
+			IsActive = profile.SelectedClass == classId,
 			OnActivated = function()
 				shownClass = classId
 				draw()
 			end,
-		})
-		button.Size = UDim2.new(1, 0, 0, 56)
-		button.TextYAlignment = Enum.TextYAlignment.Top
-		button.TextColor3 = if level then Theme.Light else Theme.LightMuted
-		Create("UIPadding", { PaddingTop = UDim.new(0, 8), Parent = button })
-		Create("TextLabel", {
-			Name = "Status",
-			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 0, 1, -7),
-			Size = UDim2.new(1, 0, 0, 16),
-			FontFace = Theme.Body,
-			TextSize = 14,
-			TextColor3 = if profile.SelectedClass == classId then Theme.Energy else Theme.LightMuted,
-			Text = status,
-			Parent = button,
 		})
 		table.insert(children, button)
 	end
